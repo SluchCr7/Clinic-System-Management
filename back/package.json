@@ -16,7 +16,7 @@
     "seed:payment-methods": "node scripts/seedPaymentMethods.js",
     "migrate:payments": "node scripts/migratePaymentsToPaymentMethod.js",
     "rollback:payments": "node scripts/migratePaymentsToPaymentMethod.js --rollback",
-    "start": "nodemon index.js",
+    "start": "node index.js",
     "dev": "nodemon index.js"
   },
   "keywords": [],

@@ -1,0 +1,23 @@
+# =============================================================
+# Root .gitignore — Clinic Management
+# =============================================================
+
+# ── Environment files (NEVER commit real secrets) ─────────────
+.env
+.env.local
+.env.development
+.env.production
+.env.staging
+# Allow only the example template
+!.env.example
+
+# ── Docker artefacts ─────────────────────────────────────────
+# (docker-compose.yml and Dockerfiles ARE committed)
+
+# ── OS / Editor ──────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.log
+
+# ── Storage uploaded by the app at runtime ───────────────────
+storage/

@@ -1,0 +1,140 @@
+# =============================================================
+# Clinic Management — Docker Compose (Production)
+# =============================================================
+# Usage:
+#   cp .env.example .env          # fill in real secrets
+#   docker compose up -d --build
+#   docker compose down
+#
+# To rebuild a single service:
+#   docker compose up -d --build backend
+# =============================================================
+
+name: clinic-management
+
+# ── Shared internal network ───────────────────────────────────
+networks:
+  clinic-net:
+    driver: bridge
+
+# ── Named volumes for data persistence ───────────────────────
+volumes:
+  mongo-data:
+    driver: local
+
+# ── Services ──────────────────────────────────────────────────
+services:
+
+  # ----------------------------------------------------------
+  # MongoDB
+  # ----------------------------------------------------------
+  mongo:
+    image: mongo:7
+    container_name: clinic-mongo
+    restart: unless-stopped
+    networks:
+      - clinic-net
+    volumes:
+      - mongo-data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 5
+    # Expose only on localhost for security — remove to restrict to internal net
+    ports:
+      - "127.0.0.1:27017:27017"
+
+  # ----------------------------------------------------------
+  # Backend (Express + Socket.IO)
+  # ----------------------------------------------------------
+  backend:
+    build:
+      context: ./back
+      dockerfile: Dockerfile
+    container_name: clinic-backend
+    restart: unless-stopped
+    networks:
+      - clinic-net
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+
+      # MongoDB — uses the internal Docker service name "mongo"
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/${MONGO_INITDB_DATABASE}?authSource=admin
+
+      # JWT
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_ACCESS_EXPIRE: ${JWT_ACCESS_EXPIRE:-15m}
+      JWT_REFRESH_EXPIRE: ${JWT_REFRESH_EXPIRE:-7d}
+
+      # CORS — browser-reachable URL of the frontend
+      FRONTEND_URL: ${FRONTEND_URL}
+
+      # Cloudinary — variable names must match what cloudinary.js reads exactly
+      # (back/config/cloudinary.js uses: CLOUDINARY_NAME, API_KEY, API_SECRET_KEY)
+      CLOUDINARY_NAME: ${CLOUDINARY_NAME}
+      API_KEY: ${CLOUDINARY_API_KEY}
+      API_SECRET_KEY: ${CLOUDINARY_API_SECRET_KEY}
+
+      # Optional tuning — omit to use built-in defaults
+      # LAB_RESULTS_STORAGE_DIR: /data/lab-results
+      # APPOINTMENT_NO_SHOW_GRACE_PERIOD_MINUTES: 15
+
+      # Email (optional — used by reminder/notification jobs)
+      EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+      EMAIL_PORT: ${EMAIL_PORT:-465}
+      EMAIL_SECURE: ${EMAIL_SECURE:-true}
+      EMAIL_NAME: ${EMAIL_NAME}
+      EMAIL_APP_PASS: ${EMAIL_APP_PASS}
+
+    ports:
+      - "${BACKEND_PORT:-3001}:5000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3
+
+  # ----------------------------------------------------------
+  # Frontend (Next.js standalone)
+  # ----------------------------------------------------------
+  frontend:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+      args:
+        # These are baked into the JS bundle at build time.
+        # Must be a URL reachable by the end-user's BROWSER,
+        # NOT the internal Docker service name.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_API_URL_SOCKET: ${NEXT_PUBLIC_API_URL_SOCKET}
+    container_name: clinic-frontend
+    restart: unless-stopped
+    networks:
+      - clinic-net
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: "0.0.0.0"
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
