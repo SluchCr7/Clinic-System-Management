@@ -12,8 +12,62 @@ const { formatAppointmentReminder } = require("./appointmentReminder");
 
 const CRON_EXPRESSION = "* * * * *";
 const CHECK_INTERVAL_MS = 60 * 1000;
+const AUTO_CANCELLATION_REASON =
+  "Automatically cancelled at the end of the scheduled appointment because no check-in or visit was started.";
 let reminderTask = null;
 let runningJob = null;
+
+const runAppointmentAutoCancellations = async (now = new Date()) => {
+  const result = await Appointment.updateMany(
+    {
+      status: { $in: ["scheduled", "confirmed"] },
+      appointmentDate: { $lte: now },
+      checkedInAt: null,
+      startedAt: null,
+      $expr: {
+        $lte: [
+          {
+            $add: [
+              "$appointmentDate",
+              {
+                $multiply: [{ $ifNull: ["$duration", 30] }, 60 * 1000],
+              },
+            ],
+          },
+          now,
+        ],
+      },
+    },
+    [
+      {
+        $set: {
+          status: "cancelled",
+          cancellationReason: AUTO_CANCELLATION_REASON,
+          cancelledAt: now,
+          cancelledBy: null,
+          updatedBy: null,
+          statusHistory: {
+            $concatArrays: [
+              { $ifNull: ["$statusHistory", []] },
+              [
+                {
+                  from: "$status",
+                  to: "cancelled",
+                  changedBy: null,
+                  changedAt: now,
+                  reason: AUTO_CANCELLATION_REASON,
+                },
+              ],
+            ],
+          },
+        },
+      },
+    ],
+    { updatePipeline: true }
+  );
+
+  return { processed: result.modifiedCount };
+};
 
 const runAppointmentReminders = async () => {
   const settings = await reminderSettingsService.getReminderSettings();
@@ -203,9 +257,10 @@ const startReminderJob = () => {
       runningJob = Promise.all([
         runAppointmentReminders(),
         runLateVisitReminders(),
+        runAppointmentAutoCancellations(),
       ])
         .catch((error) => {
-          console.error("Reminder worker failed:", error);
+          console.error("Appointment lifecycle worker failed:", error);
         })
         .finally(() => {
           runningJob = null;
@@ -235,6 +290,7 @@ const stopReminderJob = async () => {
 module.exports = {
   runAppointmentReminders,
   runLateVisitReminders,
+  runAppointmentAutoCancellations,
   startReminderJob,
   stopReminderJob,
 };

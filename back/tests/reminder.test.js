@@ -11,7 +11,10 @@ const User = require("../modules/User/user.model");
 const Clinic = require("../modules/Clinic/clinic.model");
 const mongoose = require("mongoose");
 const notificationService = require("../modules/Notification/notification.service");
-const { runAppointmentReminders } = require("../utils/reminder");
+const {
+  runAppointmentReminders,
+  runAppointmentAutoCancellations,
+} = require("../utils/reminder");
 
 const createAppointmentFixtures = async (appointmentDate) => {
   const receptionist = await User.create({
@@ -64,7 +67,7 @@ const createAppointmentFixtures = async (appointmentDate) => {
     createdBy: receptionist._id,
   });
 
-  return { appointment, receptionist, doctorUser };
+  return { appointment, patient, doctor, receptionist, doctorUser };
 };
 
 describe("appointment reminder worker", () => {
@@ -121,5 +124,86 @@ describe("appointment reminder worker", () => {
     expect(result.enabled).toBe(false);
     expect(unchangedAppointment.reminderSent).toBe(false);
     expect(notificationService.createNotification).not.toHaveBeenCalled();
+  });
+
+  it("cancels untouched appointments after their scheduled duration", async () => {
+    const now = new Date();
+    const { appointment, patient, doctor, receptionist } =
+      await createAppointmentFixtures(new Date(now.getTime() - 40 * 60 * 1000));
+    const dueDate = new Date(now.getTime() - 40 * 60 * 1000);
+    const stillInProgressDate = new Date(now.getTime() - 10 * 60 * 1000);
+    await Appointment.updateOne(
+      { _id: appointment._id },
+      { $set: { updatedBy: receptionist._id } }
+    );
+
+    await Appointment.create([
+      {
+        patient: patient._id,
+        doctor: doctor._id,
+        appointmentDate: dueDate,
+        duration: 30,
+        status: "confirmed",
+        createdBy: receptionist._id,
+      },
+      {
+        patient: patient._id,
+        doctor: doctor._id,
+        appointmentDate: dueDate,
+        duration: 30,
+        status: "checked_in",
+        checkedInAt: dueDate,
+        createdBy: receptionist._id,
+      },
+      {
+        patient: patient._id,
+        doctor: doctor._id,
+        appointmentDate: dueDate,
+        duration: 30,
+        status: "in_progress",
+        startedAt: dueDate,
+        createdBy: receptionist._id,
+      },
+      {
+        patient: patient._id,
+        doctor: doctor._id,
+        appointmentDate: stillInProgressDate,
+        duration: 30,
+        status: "scheduled",
+        createdBy: receptionist._id,
+      },
+    ]);
+
+    const result = await runAppointmentAutoCancellations(now);
+
+    const cancelledAppointment = await Appointment.findById(appointment._id);
+    expect(result.processed).toBe(2);
+    expect(cancelledAppointment.status).toBe("cancelled");
+    expect(cancelledAppointment.cancelledAt).toEqual(now);
+    expect(cancelledAppointment.cancelledBy).toBeNull();
+    expect(cancelledAppointment.updatedBy).toBeNull();
+    expect(cancelledAppointment.cancellationReason).toMatch(
+      /Automatically cancelled/
+    );
+    expect(cancelledAppointment.statusHistory.at(-1)).toMatchObject({
+      from: "scheduled",
+      to: "cancelled",
+      changedBy: null,
+      changedAt: now,
+      reason: cancelledAppointment.cancellationReason,
+    });
+    expect(
+      await Appointment.countDocuments({ status: "checked_in" })
+    ).toBe(1);
+    expect(
+      await Appointment.countDocuments({ status: "in_progress" })
+    ).toBe(1);
+    expect(
+      await Appointment.countDocuments({
+        status: "scheduled",
+        appointmentDate: stillInProgressDate,
+      })
+    ).toBe(1);
+    expect((await runAppointmentAutoCancellations(now)).processed).toBe(0);
   });
 });

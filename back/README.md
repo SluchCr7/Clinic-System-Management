@@ -138,6 +138,10 @@ the configured grace period (15 minutes by default). No automated no-show job
 is enabled. Set `APPOINTMENT_NO_SHOW_GRACE_PERIOD_MINUTES` to an integer from
 0 to 1440 to change the grace period.
 
+Appointments that remain scheduled or confirmed without check-in or a started
+visit are automatically cancelled after their scheduled duration ends. The
+appointment lifecycle worker checks for these appointments once per minute.
+
 ## Visit lifecycle
 
 Only the assigned doctor can start a visit, and the linked appointment must be
