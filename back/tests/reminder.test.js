@@ -43,7 +43,7 @@ const createAppointmentFixtures = async (appointmentDate) => {
     _id: clinicId,
     name: "عيادة د. Dana Doctor",
     slot_duration_minutes: 15,
-    currency: "USD",
+    currency: "EGP",
     owner_doctor_id: doctorId,
   });
   const patient = await Patient.create({

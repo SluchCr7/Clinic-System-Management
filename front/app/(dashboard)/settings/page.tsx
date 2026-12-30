@@ -103,12 +103,12 @@ function ClinicConfigurationForm({ clinic }: { clinic: OwnerClinicView }) {
         <Input label={t("settings.institutionalLicense", "License Number")} value={clinicLicense} onChange={(event) => setClinicLicense(event.target.value)} />
         <Input label={t("settings.standardSlotDuration", "Slot Duration (minutes)")} type="number" min="1" value={slotDuration} onChange={(event) => setSlotDuration(Number(event.target.value))} required />
         <Select
-          label={t("settings.billingCurrency", "Billing Currency")}
+          label={t("settings.defaultCurrency", "Default Currency")}
           value={clinicCurrency}
           onChange={(event) => setClinicCurrency(event.target.value)}
           options={[
             { value: "USD", label: "USD" },
-            { value: "EGP", label: "EGP" },
+            { value: "EGP", label: t("settings.currencies.EGP", "Egyptian Pound (EGP)") },
             { value: "EUR", label: "EUR" },
             { value: "SAR", label: "SAR" },
             { value: "AED", label: "AED" },

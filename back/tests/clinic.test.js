@@ -24,7 +24,7 @@ describe("Clinic configuration API", () => {
     clinic.name = "Aegis Precision Clinic";
     clinic.license_number = "MOH-CLN-88319";
     clinic.slot_duration_minutes = 15;
-    clinic.currency = "USD";
+    clinic.currency = "EGP";
     clinic.tax_note = "Zero-Rated Clinical Tax";
     clinic.working_hours = {
         sunday: { open: null, close: null, closed: false, emergency: true },
@@ -49,6 +49,8 @@ describe("Clinic configuration API", () => {
     expect(readResponse.status).toBe(200);
     expect(readResponse.body.data.name).toBe("Aegis Precision Clinic");
     expect(readResponse.body.data.license_number).toBe("MOH-CLN-88319");
+    expect(readResponse.body.data.currency).toBe("EGP");
+    expect(readResponse.body.data.currencySymbol).toBe("ج.م");
 
     const updateResponse = await request(app)
       .patch("/api/clinics/me")
@@ -62,6 +64,19 @@ describe("Clinic configuration API", () => {
     expect(updateResponse.status).toBe(200);
     expect(updateResponse.body.data.name).toBe("Updated Clinic");
     expect(updateResponse.body.data.slot_duration_minutes).toBe(20);
+    expect(updateResponse.body.data.currency).toBe("EGP");
+    expect(updateResponse.body.data.currencySymbol).toBe("ج.م");
+  });
+
+  test("currency symbol follows the selected currency", async () => {
+    const response = await request(app)
+      .patch("/api/clinics/me")
+      .set("Authorization", ownerUser.authHeader)
+      .send({ currency: "USD" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.currency).toBe("USD");
+    expect(response.body.data.currencySymbol).toBe("$");
   });
 
   test("assigned staff sees only clinic name and assigned doctor name", async () => {
@@ -73,6 +88,8 @@ describe("Clinic configuration API", () => {
     expect(response.body.data).toEqual({
       id: clinic._id.toString(),
       name: "Aegis Precision Clinic",
+      currency: "EGP",
+      currencySymbol: "ج.م",
       doctor: {
         id: ownerDoctor._id.toString(),
         name: "Morgan Doctor",

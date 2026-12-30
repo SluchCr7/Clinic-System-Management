@@ -11,6 +11,8 @@ import { useGetPrescriptionsQuery } from "@/services/api/prescriptionApi";
 import { useGetLabOrdersQuery } from "@/services/api/labOrderApi";
 import { useGetMedicalAttachmentsQuery } from "@/services/api/medicalAttachmentApi";
 import { useGetInvoicesQuery } from "@/services/api/invoiceApi";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import { selectUserRole } from "@/features/auth/authSelectors";
 import { useAppSelector } from "@/redux/hooks";
 import { hasPermission } from "@/lib/permissions";
@@ -40,6 +42,7 @@ import {
 
 export default function PatientProfilePage() {
   const { t } = useTranslation();
+  const { currency } = useClinicCurrency();
   const role = useAppSelector(selectUserRole);
   const canBookAppointment = hasPermission(role, "appointments.create");
   const canCreateVisit = hasPermission(role, "visits.create");
@@ -539,17 +542,17 @@ export default function PatientProfilePage() {
             {
               key: "total",
               header: t("patientProfile.total"),
-              render: (inv) => `$${inv.total.toFixed(2)}`,
+              render: (inv) => formatCurrency(inv.total, currency),
             },
             {
               key: "paid",
               header: t("patientProfile.paid"),
-              render: (inv) => `$${inv.paidAmount.toFixed(2)}`,
+              render: (inv) => formatCurrency(inv.paidAmount, currency),
             },
             {
               key: "remaining",
               header: t("patientProfile.remaining"),
-              render: (inv) => `$${inv.remainingAmount.toFixed(2)}`,
+              render: (inv) => formatCurrency(inv.remainingAmount, currency),
             },
             {
               key: "status",

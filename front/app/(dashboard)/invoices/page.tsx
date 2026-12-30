@@ -32,6 +32,8 @@ import { extractApiError } from "@/services/api/baseQuery";
 import { selectUserRole } from "@/features/auth/authSelectors";
 import { useAppSelector } from "@/redux/hooks";
 import { hasPermission } from "@/lib/permissions";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import {
   LuCreditCard,
   LuPrinter,
@@ -60,6 +62,10 @@ const roundMoney = (value: number) =>
 
 export default function InvoicesPage() {
   const { t, i18n } = useTranslation();
+  const { currency, currencySymbol } = useClinicCurrency();
+  const currencyInputLabel = i18n.language.startsWith("ar")
+    ? currencySymbol
+    : currency;
   const role = useAppSelector(selectUserRole);
   const canManageBilling = hasPermission(role, "billing.manage");
 
@@ -354,7 +360,7 @@ export default function InvoicesPage() {
       header: t("invoices.column.total"),
       render: (inv) => (
         <span className="font-semibold text-ink text-xs">
-          ${inv.total?.toFixed(2)}
+          {formatCurrency(inv.total, currency)}
         </span>
       ),
     },
@@ -363,7 +369,7 @@ export default function InvoicesPage() {
       header: t("invoices.column.paid"),
       render: (inv) => (
         <span className="text-status-success font-medium text-xs">
-          ${inv.paidAmount?.toFixed(2)}
+          {formatCurrency(inv.paidAmount, currency)}
         </span>
       ),
     },
@@ -376,7 +382,7 @@ export default function InvoicesPage() {
             inv.remainingAmount > 0 ? "text-status-error" : "text-slate-muted"
           }`}
         >
-          ${inv.remainingAmount?.toFixed(2)}
+          {formatCurrency(inv.remainingAmount, currency)}
         </span>
       ),
     },
@@ -568,7 +574,7 @@ export default function InvoicesPage() {
                             )}
                             {item.type !== "consultation" && item.discount > 0 && (
                               <span className="block text-[10px] font-normal text-status-success">
-                                {t("invoices.modal.discount")}: -${item.discount.toFixed(2)}
+                                {t("invoices.modal.discount")}: -{formatCurrency(item.discount, currency)}
                               </span>
                             )}
                           </td>
@@ -576,10 +582,13 @@ export default function InvoicesPage() {
                             {item.quantity}
                           </td>
                           <td className="py-2 px-3 text-right text-slate-dark">
-                            ${(item.unitPrice ?? (item as unknown as { price?: number }).price)?.toFixed(2)}
+                            {formatCurrency(
+                              item.unitPrice ?? (item as unknown as { price?: number }).price,
+                              currency
+                            )}
                           </td>
                           <td className="py-2 px-3 text-right font-semibold text-ink">
-                            ${item.total?.toFixed(2)}
+                            {formatCurrency(item.total, currency)}
                           </td>
                         </tr>
                       ))
@@ -600,28 +609,28 @@ export default function InvoicesPage() {
               <div className="flex justify-between text-slate-muted">
                 <span>{t("invoices.modal.subtotal")}:</span>
                 <span className="font-medium text-ink">
-                  ${(viewInvoice.subtotal || viewInvoice.total)?.toFixed(2)}
+                  {formatCurrency(viewInvoice.subtotal || viewInvoice.total, currency)}
                 </span>
               </div>
               {viewInvoice.discount > 0 && (
                 <div className="flex justify-between text-status-success">
                   <span>{t("invoices.modal.discount")}:</span>
-                  <span>-${viewInvoice.discount.toFixed(2)}</span>
+                  <span>-{formatCurrency(viewInvoice.discount, currency)}</span>
                 </div>
               )}
               {viewInvoice.tax > 0 && (
                 <div className="flex justify-between text-slate-muted">
                   <span>{t("invoices.modal.tax")}:</span>
-                  <span>+${viewInvoice.tax.toFixed(2)}</span>
+                  <span>+{formatCurrency(viewInvoice.tax, currency)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-ink text-sm border-t border-border-subtle pt-2">
                 <span>{t("invoices.modal.totalAmount")}:</span>
-                <span>${viewInvoice.total?.toFixed(2)}</span>
+                <span>{formatCurrency(viewInvoice.total, currency)}</span>
               </div>
               <div className="flex justify-between text-status-success font-medium">
                 <span>{t("invoices.modal.amountPaid")}:</span>
-                <span>${viewInvoice.paidAmount?.toFixed(2)}</span>
+                <span>{formatCurrency(viewInvoice.paidAmount, currency)}</span>
               </div>
               <div className="flex justify-between font-bold text-xs pt-1 border-t border-border-subtle">
                 <span className="text-slate-muted">{t("invoices.modal.balanceDue")}:</span>
@@ -632,7 +641,7 @@ export default function InvoicesPage() {
                       : "text-status-success"
                   }
                 >
-                  ${viewInvoice.remainingAmount?.toFixed(2)}
+                  {formatCurrency(viewInvoice.remainingAmount, currency)}
                 </span>
               </div>
             </div>
@@ -684,7 +693,7 @@ export default function InvoicesPage() {
                               {ref}
                             </td>
                             <td className="py-2 px-3 text-right font-semibold text-status-success font-mono">
-                              +${p.amount?.toFixed(2)}
+                              +{formatCurrency(p.amount, currency)}
                             </td>
                           </tr>
                         );
@@ -876,7 +885,7 @@ export default function InvoicesPage() {
                         { value: "", label: "-- اختر خدمة طبية من الكتالوج --" },
                         ...(doctorCatalogData?.data?.map((s) => ({
                           value: s._id,
-                          label: `${s.name} (${s.code}) — ${s.price} ج.م [${s.category}]`,
+                          label: `${s.name} (${s.code}) — ${formatCurrency(s.price, currency)} [${s.category}]`,
                         })) || []),
                       ]}
                     />
@@ -939,10 +948,10 @@ export default function InvoicesPage() {
                               </div>
                             </td>
                             <td className="py-2 px-3 text-right font-mono text-slate-dark">
-                              {s.price} ج.م
+                              {formatCurrency(s.price, currency)}
                             </td>
                             <td className="py-2 px-3 text-right font-semibold text-ink font-mono">
-                              {(s.price * s.quantity).toFixed(2)} ج.م
+                              {formatCurrency(s.price * s.quantity, currency)}
                             </td>
                             <td className="py-2 px-2 text-center">
                               <button
@@ -971,26 +980,26 @@ export default function InvoicesPage() {
                 <div className="flex justify-between text-slate-muted">
                   <span>سعر الكشف (الرسم الأساسي للطبيب):</span>
                   <span className="font-mono font-medium text-ink">
-                    {hasValidConsultationFee ? `${consultationFee.toFixed(2)} ج.م` : "—"}
+                    {hasValidConsultationFee ? formatCurrency(consultationFee, currency) : "—"}
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-muted">
                   <span>إجمالي الخدمات الطبية:</span>
                   <span className="font-mono font-medium text-ink">
-                    {servicesSubtotal.toFixed(2)} ج.م
+                    {formatCurrency(servicesSubtotal, currency)}
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-dark pt-1 border-t border-border-subtle font-semibold">
                   <span>المجموع الفرعي (الكشف + الخدمات):</span>
                   <span className="font-mono text-ink">
-                    {selectedVisitSubtotal.toFixed(2)} ج.م
+                    {formatCurrency(selectedVisitSubtotal, currency)}
                   </span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <Input
-                  label={t("invoices.create.discountLabel")}
+                  label={`${t("invoices.create.discountLabel")} (${currencyInputLabel})`}
                   type="number"
                   step="0.01"
                   min="0"
@@ -999,7 +1008,7 @@ export default function InvoicesPage() {
                   onChange={(e) => setInvoiceDiscount(parseFloat(e.target.value) || 0)}
                 />
                 <Input
-                  label={t("invoices.create.taxLabel")}
+                  label={`${t("invoices.create.taxLabel")} (${currencyInputLabel})`}
                   type="number"
                   step="0.01"
                   min="0"
@@ -1012,23 +1021,23 @@ export default function InvoicesPage() {
               <div className="flex flex-col gap-1 p-3 bg-paper rounded-lg border border-border-subtle text-xs">
                 <div className="flex justify-between text-slate-muted">
                   <span>{t("invoices.create.subtotal")}:</span>
-                  <span className="font-semibold text-ink font-mono">${selectedVisitSubtotal.toFixed(2)}</span>
+                  <span className="font-semibold text-ink font-mono">{formatCurrency(selectedVisitSubtotal, currency)}</span>
                 </div>
                 {invoiceDiscount > 0 && (
                   <div className="flex justify-between text-status-success">
                     <span>{t("invoices.modal.discount")}:</span>
-                    <span className="font-mono">-${invoiceDiscount.toFixed(2)}</span>
+                    <span className="font-mono">-{formatCurrency(invoiceDiscount, currency)}</span>
                   </div>
                 )}
                 {invoiceTax > 0 && (
                   <div className="flex justify-between text-slate-muted">
                     <span>{t("invoices.modal.tax")}:</span>
-                    <span className="font-mono">+${invoiceTax.toFixed(2)}</span>
+                    <span className="font-mono">+{formatCurrency(invoiceTax, currency)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold text-ink text-sm pt-1 border-t border-border-subtle">
                   <span>{t("invoices.create.totalPreview")}:</span>
-                  <span className="text-teal-primary font-mono">${selectedVisitCalculatedTotal.toFixed(2)}</span>
+                  <span className="text-teal-primary font-mono">{formatCurrency(selectedVisitCalculatedTotal, currency)}</span>
                 </div>
               </div>
             </div>

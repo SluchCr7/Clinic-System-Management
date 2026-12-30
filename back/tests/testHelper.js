@@ -85,7 +85,7 @@ const createTestDoctor = async (createdBy) => {
             _id: clinicId,
             name: "عيادة د. Morgan Doctor",
             slot_duration_minutes: 15,
-            currency: "USD",
+            currency: "EGP",
             working_hours: {
               sunday: { closed: false, emergency: true },
               monday: { open: "08:00", close: "18:00", closed: false, emergency: false },

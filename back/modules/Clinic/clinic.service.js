@@ -4,22 +4,36 @@ const DoctorAssignment = require("../DoctorAssignment/doctorAssignment.model");
 const Schedule = require("../Schedule/schedule.model");
 const { AppError } = require("../../middlewares/errorHandler");
 
+const CURRENCY_SYMBOLS = {
+  USD: "$",
+  EGP: "ج.م",
+  EUR: "€",
+  SAR: "ر.س",
+  AED: "د.إ",
+  GBP: "£",
+};
+
 const timeToMinutes = (time) => {
   if (!time) return null;
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;
 };
 
-const ownerClinicView = (clinic) => ({
-  id: clinic._id,
-  name: clinic.name,
-  license_number: clinic.license_number,
-  slot_duration_minutes: clinic.slot_duration_minutes,
-  currency: clinic.currency,
-  tax_note: clinic.tax_note,
-  working_hours: clinic.working_hours,
-  owner_doctor_id: clinic.owner_doctor_id,
-});
+const ownerClinicView = (clinic) => {
+  const currency = clinic.currency || "EGP";
+  return {
+    id: clinic._id,
+    name: clinic.name,
+    license_number: clinic.license_number,
+    slot_duration_minutes: clinic.slot_duration_minutes,
+    currency,
+    currencySymbol:
+      clinic.currencySymbol || CURRENCY_SYMBOLS[currency] || currency,
+    tax_note: clinic.tax_note,
+    working_hours: clinic.working_hours,
+    owner_doctor_id: clinic.owner_doctor_id,
+  };
+};
 
 const getStaffClinicContext = async (currentUser) => {
   const assignment = await DoctorAssignment.findOne({
@@ -41,7 +55,7 @@ const getStaffClinicContext = async (currentUser) => {
   let clinic = null;
   if (assignment.clinic) {
     clinic = await Clinic.findById(assignment.clinic)
-      .select("name")
+      .select("name currency currencySymbol")
       .lean();
   }
   if (!clinic) {
@@ -50,7 +64,7 @@ const getStaffClinicContext = async (currentUser) => {
       .lean();
     if (doctor?.clinic) {
       clinic = await Clinic.findById(doctor.clinic)
-        .select("name")
+        .select("name currency currencySymbol")
         .lean();
     }
   }
@@ -61,6 +75,12 @@ const getStaffClinicContext = async (currentUser) => {
   return {
     id: clinic._id,
     name: clinic.name,
+    currency: clinic.currency || "EGP",
+    currencySymbol:
+      clinic.currencySymbol ||
+      CURRENCY_SYMBOLS[clinic.currency || "EGP"] ||
+      clinic.currency ||
+      "EGP",
     doctor: doctorUser
       ? {
           id: assignment.doctor._id,
@@ -138,6 +158,9 @@ const updateMyClinic = async (currentUser, data) => {
     "working_hours",
   ]) {
     if (data[field] !== undefined) clinic[field] = data[field];
+  }
+  if (data.currency !== undefined) {
+    clinic.currencySymbol = CURRENCY_SYMBOLS[data.currency];
   }
 
   await clinic.save();

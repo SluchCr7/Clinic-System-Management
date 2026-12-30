@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGetDailyClosingQuery } from "@/services/api/paymentApi";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import {
   Modal,
   Button,
@@ -28,6 +30,7 @@ interface DailyClosingModalProps {
 export function DailyClosingModal({ isOpen, onClose }: DailyClosingModalProps) {
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language === "ar";
+  const { currency } = useClinicCurrency();
 
   const [selectedDate, setSelectedDate] = useState<string>(() => {
     return new Date().toLocaleDateString("en-CA", {
@@ -128,7 +131,7 @@ export function DailyClosingModal({ isOpen, onClose }: DailyClosingModalProps) {
                   {t("reports.payments.totalCollected", "إجمالي المبالغ المحصلة")}
                 </span>
                 <span className="text-xl font-bold text-teal-dark font-mono">
-                  ${report.totalCollected?.toFixed(2)}
+                  {formatCurrency(report.totalCollected, currency)}
                 </span>
               </div>
 
@@ -180,7 +183,7 @@ export function DailyClosingModal({ isOpen, onClose }: DailyClosingModalProps) {
                           </div>
                         </div>
                         <span className="font-bold text-sm text-teal-dark font-mono">
-                          ${item.totalAmount?.toFixed(2)}
+                          {formatCurrency(item.totalAmount, currency)}
                         </span>
                       </div>
                     );
@@ -231,7 +234,7 @@ export function DailyClosingModal({ isOpen, onClose }: DailyClosingModalProps) {
                             <div className="flex flex-wrap gap-1.5">
                               {staff.byMethod.map((m, idx) => (
                                 <Badge key={idx} variant="neutral" size="sm">
-                                  {isArabic ? m.nameAr : m.nameEn}: ${m.totalAmount?.toFixed(2)}
+                                  {isArabic ? m.nameAr : m.nameEn}: {formatCurrency(m.totalAmount, currency)}
                                 </Badge>
                               ))}
                             </div>
@@ -240,7 +243,7 @@ export function DailyClosingModal({ isOpen, onClose }: DailyClosingModalProps) {
                             {staff.totalTransactions}
                           </td>
                           <td className="py-2.5 px-3 text-right font-bold text-teal-dark font-mono">
-                            ${staff.totalAmount?.toFixed(2)}
+                            {formatCurrency(staff.totalAmount, currency)}
                           </td>
                         </tr>
                       ))}

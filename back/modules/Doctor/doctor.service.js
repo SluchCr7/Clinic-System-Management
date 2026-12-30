@@ -81,7 +81,7 @@ const createDoctor = async (data, currentUser) => {
             name: `عيادة د. ${doctorName}`,
             license_number: null,
             slot_duration_minutes: 15,
-            currency: "USD",
+            currency: "EGP",
             tax_note: null,
             working_hours: {
               sunday: { open: null, close: null, closed: false, emergency: true },

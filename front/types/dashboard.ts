@@ -72,10 +72,7 @@ export interface RevenueReport {
   totalRevenue: number;
   totalInvoiced: number;
   totalOutstanding: number;
-  dailyRevenue: Array<{
-    date: string;
-    revenue: number;
-  }>;
+  dailyRevenue: Array<{ date: string; revenue: number }>;
 }
 
 export interface AppointmentsReport {
@@ -85,22 +82,31 @@ export interface AppointmentsReport {
   byStatus: Record<string, number>;
   dailyAppointments: Array<{
     date: string;
-    count: number;
+    total: number;
+    scheduled: number;
+    confirmed: number;
+    checkedIn: number;
+    inProgress: number;
+    completed: number;
+    cancelled: number;
+    noShow: number;
   }>;
 }
 
 export interface PatientsReport {
   period: string;
   range: DateRange;
-  totalNewPatients: number;
-  activePatients: number;
-  inactivePatients: number;
-  dailyPatients: Array<{
-    date: string;
-    count: number;
-  }>;
+  current: {
+    totalPatients: number;
+    activePatients: number;
+    inactivePatients: number;
+  };
+  periodStats: {
+    newPatients: number;
+  };
   patientsByGender: Record<string, number>;
   patientsByAgeGroup: Record<string, number>;
+  dailyNewPatients: Array<{ date: string; count: number }>;
 }
 
 export interface DoctorPerformance {
@@ -115,9 +121,22 @@ export interface DoctorPerformance {
 export interface DoctorsReport {
   period: string;
   range: DateRange;
-  totalDoctors: number;
-  activeDoctors: number;
+  current: {
+    totalDoctors: number;
+    activeDoctors: number;
+    inactiveDoctors: number;
+    averageExperience: number;
+    averageConsultationFee: number;
+    minimumConsultationFee: number;
+    maximumConsultationFee: number;
+  };
+  periodStats: {
+    newDoctors: number;
+    specializations: Array<{ specialization: string; count: number }>;
+    experience: Array<{ range: string; count: number }>;
+  };
   doctorPerformance: DoctorPerformance[];
+  dailyNewDoctors: Array<{ date: string; count: number }>;
 }
 
 export interface LabOrdersReport {
@@ -126,34 +145,76 @@ export interface LabOrdersReport {
   totalOrders: number;
   byStatus: Record<string, number>;
   byPriority: Record<string, number>;
-  topTests: Array<{
-    name: string;
-    count: number;
+  topTests: Array<{ name: string; count: number }>;
+  dailyOrders: Array<{
+    date: string;
+    total: number;
+    ordered: number;
+    completed: number;
+    cancelled: number;
   }>;
 }
 
 export interface PaymentsReport {
   period: string;
   range: DateRange;
-  totalCollected: number;
-  totalTransactions: number;
+  payments: {
+    totalCollected: number;
+    grossCollected: number;
+    totalReversed: number;
+    paymentCount: number;
+    reversalCount: number;
+    averagePayment: number;
+    minimumPayment: number | null;
+    maximumPayment: number | null;
+  };
+  invoices: {
+    invoiceCount: number;
+    totalInvoiced: number;
+    totalOutstanding: number;
+  };
   byMethod: Record<string, number>;
+  byMethodBreakdown: Array<{
+    method: string | null;
+    amount: number;
+    count: number;
+  }>;
   dailyPayments: Array<{
     date: string;
     amount: number;
+    grossAmount: number;
+    reversedAmount: number;
+    count: number;
+    reversalCount: number;
   }>;
 }
 
 export interface MedicalServicesReport {
   period: string;
   range: DateRange;
-  totalPerformed: number;
-  totalRevenue: number;
-  topServices: Array<{
+  summary: {
+    totalServices: number;
+    totalOperations: number;
+    totalRevenue: number;
+    averageServicePrice: number;
+  };
+  services: Array<{
     serviceId: string;
-    name: string;
-    count: number;
+    serviceName: string;
+    serviceCode: string;
+    quantity: number;
+    operations: number;
     revenue: number;
   }>;
-  byCategory: Record<string, { count: number; revenue: number }>;
+  categories: Array<{
+    category: string;
+    quantity: number;
+    revenue: number;
+  }>;
+  dailyServices: Array<{
+    date: string;
+    quantity: number;
+    operations: number;
+    revenue: number;
+  }>;
 }

@@ -18,6 +18,8 @@ import {
   Skeleton,
 } from "@/components/ui";
 import { extractApiError } from "@/services/api/baseQuery";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import {
   LuBanknote,
   LuCreditCard,
@@ -52,6 +54,8 @@ function PaymentFormInner({
 }: PaymentFormInnerProps) {
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language === "ar";
+  const { currency, currencySymbol } = useClinicCurrency();
+  const currencyInputLabel = isArabic ? currencySymbol : currency;
 
   const defaultMethod = useMemo(() => {
     return methods.find((m) => m.isDefault) || methods[0] || null;
@@ -141,7 +145,7 @@ function PaymentFormInner({
 
     if (paymentAmount > invoice.remainingAmount) {
       toast.error(
-        `${t("invoices.payment.maxPayable", "أقصى مبلغ مسموح به")}: $${invoice.remainingAmount.toFixed(2)}`
+        `${t("invoices.payment.maxPayable", "أقصى مبلغ مسموح به")}: ${formatCurrency(invoice.remainingAmount, currency)}`
       );
       return;
     }
@@ -216,7 +220,7 @@ function PaymentFormInner({
             {t("invoices.modal.totalAmount", "إجمالي المبلغ")}
           </span>
           <span className="font-bold text-sm text-ink font-mono">
-            ${invoice.total?.toFixed(2)}
+            {formatCurrency(invoice.total, currency)}
           </span>
         </div>
         <div className="flex flex-col">
@@ -224,7 +228,7 @@ function PaymentFormInner({
             {t("invoices.modal.amountPaid", "المسدد حتى الآن")}
           </span>
           <span className="font-bold text-sm text-status-success font-mono">
-            ${invoice.paidAmount?.toFixed(2)}
+            {formatCurrency(invoice.paidAmount, currency)}
           </span>
         </div>
         <div className="flex flex-col">
@@ -232,7 +236,7 @@ function PaymentFormInner({
             {t("invoices.payment.remaining", "الرصيد المتبقي")}
           </span>
           <span className="font-bold text-base text-status-error font-mono">
-            ${invoice.remainingAmount?.toFixed(2)}
+            {formatCurrency(invoice.remainingAmount, currency)}
           </span>
         </div>
       </div>
@@ -245,8 +249,8 @@ function PaymentFormInner({
               {t("invoices.success.paymentRecorded", "تم تسجيل الدفعة بنجاح!")}{" "}
               {invoice.remainingAmount > 0 && (
                 <strong>
-                  {t("invoices.payment.remaining", "المتبقي:")} $
-                  {invoice.remainingAmount.toFixed(2)}
+                  {t("invoices.payment.remaining", "المتبقي:")}{" "}
+                  {formatCurrency(invoice.remainingAmount, currency)}
                 </strong>
               )}
             </span>
@@ -318,7 +322,7 @@ function PaymentFormInner({
 
         {/* Payment Amount Field */}
         <Input
-          label={t("invoices.payment.amountLabel", "مبلغ الدفع ($)")}
+          label={`${t("invoices.payment.amountLabel", "مبلغ الدفع")} (${currencyInputLabel})`}
           type="number"
           step="0.01"
           min="0.01"
@@ -326,9 +330,7 @@ function PaymentFormInner({
           value={paymentAmount || ""}
           onChange={(e) => setPaymentAmount(parseFloat(e.target.value) || 0)}
           required
-          helperText={`${t("invoices.payment.maxPayable", "أقصى مبلغ مسموح به")}: $${
-            invoice.remainingAmount?.toFixed(2) || "0.00"
-          }`}
+          helperText={`${t("invoices.payment.maxPayable", "أقصى مبلغ مسموح به")}: ${formatCurrency(invoice.remainingAmount, currency)}`}
         />
 
         {/* Reference Number Field */}
@@ -383,7 +385,7 @@ function PaymentFormInner({
                       : "text-status-error"
                   }`}
                 >
-                  ${changeDue !== null ? changeDue.toFixed(2) : "0.00"}
+                  {formatCurrency(changeDue, currency)}
                 </span>
               </div>
             )}
@@ -484,7 +486,7 @@ function PaymentFormInner({
                         </span>
                       </td>
                       <td className="py-2 px-3 text-right font-bold text-status-success font-mono">
-                        +${p.amount?.toFixed(2)}
+                        +{formatCurrency(p.amount, currency)}
                       </td>
                     </tr>
                   );

@@ -283,6 +283,10 @@
     "institutionalLicense": "الرخصة المؤسسية",
     "standardSlotDuration": "مدة الموعد القياسية",
     "billingCurrency": "عملة الفوترة",
+    "defaultCurrency": "العملة الافتراضية",
+    "currencies": {
+      "EGP": "الجنيه المصري (EGP)"
+    },
     "operationalHours": "ساعات التشغيل",
     "clinicSavedWithSync": "تم حفظ إعدادات العيادة ومزامنة جدول الطبيب بدون أي تعارض.",
     "syncDoctorScheduleTitle": "مزامنة جدول الطبيب تلقائياً مع ساعات تشغيل العيادة",
@@ -331,7 +335,7 @@
       "password": "كلمة مرور مؤقتة",
       "specialization": "التخصص",
       "licenseNumber": "رقم الرخصة",
-      "consultationFee": "رسوم الاستشارة ($)",
+      "consultationFee": "رسوم الاستشارة",
       "yearsOfExperience": "سنوات الخبرة",
       "bio": "السيرة الذاتية",
       "submit": "إنشاء الطبيب",
@@ -475,7 +479,7 @@
       "serviceCatalog": "بند الخدمة من الدليل الطبي",
       "selectService": "اختر خدمة...",
       "quantity": "الكمية",
-      "discount": "الخصم ($)",
+      "discount": "الخصم",
       "notes": "ملاحظات الإجراء",
       "serviceSuccess": "تم تسجيل الخدمة المنفذة بنجاح.",
       "attachmentsTitle": "المستندات الطبية والصور التشخيصية",
@@ -489,7 +493,7 @@
       "billingTitle": "المحاسبة المالية والفاتورة",
       "billingSubtitle": "فوترة رسوم الاستشارة وأي خدمات منفذة اختيارية ثم سداد الرصيد",
       "generateInvoice": "إصدار فاتورة",
-      "invoiceGenerated": "تم إصدار الفاتورة بنجاح. الإجمالي: ${{total}}.",
+      "invoiceGenerated": "تم إصدار الفاتورة بنجاح. الإجمالي: {{total}}.",
       "noInvoice": "لم يتم إصدار فاتورة لهذه الزيارة بعد.",
       "invoiceOptionalServices": "يمكن إصدار فاتورة برسوم الاستشارة وحدها. وستُضاف أي خدمات منفذة كرسوم إضافية.",
       "invoiceSummary": "ملخص الفاتورة",
@@ -834,8 +838,8 @@
       "servicesError": "تعذر تحميل الخدمات المنفذة.",
       "servicesSubtotal": "المجموع الفرعي للخدمات الإضافية",
       "noServicesForVisit": "لا توجد خدمات إضافية مسجلة لهذه الزيارة.",
-      "discountLabel": "الخصم ($)",
-      "taxLabel": "الضريبة ($)",
+      "discountLabel": "الخصم",
+      "taxLabel": "الضريبة",
       "notesLabel": "ملاحظات الفوترة",
       "notesPlaceholder": "ملاحظات اختيارية على الفاتورة...",
       "subtotal": "المجموع الفرعي",
@@ -879,7 +883,7 @@
       "title": "تسجيل تسوية الفاتورة",
       "invoiceNumberPrefix": "الفاتورة #",
       "remaining": "المتبقي",
-      "amountLabel": "مبلغ الدفع ($)",
+      "amountLabel": "مبلغ الدفع",
       "maxPayable": "أقصى مبلغ مسموح به",
       "methodLabel": "طريقة الدفع",
       "referenceLabel": "مرجع المعاملة / الشيك #",
@@ -1006,6 +1010,22 @@
     "title": "التحليلات والتقارير السريرية",
     "subtitle": "مؤشرات العمليات وتدفق المرضى والعائد المالي وأداء الأطباء",
     "date": "التاريخ",
+    "filters": {
+      "startDate": "من",
+      "endDate": "إلى",
+      "apply": "تطبيق الفلاتر",
+      "export": "تصدير CSV",
+      "refresh": "تحديث التقرير",
+      "range": "الفترة الزمنية",
+      "invalidRange": "اختر فترة صحيحة؛ يجب ألا يسبق تاريخ البداية تاريخ النهاية."
+    },
+    "states": {
+      "errorTitle": "تعذر تحميل التقرير",
+      "errorDescription": "تحقق من الاتصال وحاول مرة أخرى. تم الاحتفاظ بالفلاتر المحددة.",
+      "empty": "لا يوجد نشاط لهذا التقرير خلال الفترة المحددة.",
+      "emptyChart": "لا توجد بيانات لعرضها في الرسم خلال هذه الفترة.",
+      "retry": "إعادة المحاولة"
+    },
     "tabs": {
       "revenue": "الإيرادات المالية",
       "appointments": "المواعيد",
@@ -1019,7 +1039,8 @@
       "today": "اليوم",
       "week": "هذا الأسبوع",
       "month": "هذا الشهر",
-      "year": "هذا العام"
+      "year": "هذا العام",
+      "custom": "فترة مخصصة"
     },
     "revenue": {
       "totalCollectedRevenue": "إجمالي الإيرادات المحصلة",
@@ -1031,6 +1052,8 @@
       "dailyTitle": "الحركة المالية اليومية",
       "dailySubtitle": "سجلات تحصيل الإيرادات اليومية للفترة المحددة",
       "dailyCollectedAmount": "المبلغ المحصل يوميًا",
+      "currentReceivablesNote": "الرصيد المستحق حاليًا على جميع الفواتير غير الملغاة",
+      "trendTitle": "التحصيلات حسب اليوم",
       "empty": "لم يتم تسجيل أي نشاط لتحصيل الإيرادات خلال هذه الفترة."
     },
     "appointments": {
@@ -1043,7 +1066,9 @@
       "cancellationsNoShows": "الإلغاءات وعدم الحضور",
       "cancellationsDescription": "المواعيد الفائتة في العيادة",
       "volumeByStatus": "عدد المواعيد حسب الحالة",
-      "volumeSubtitle": "توزيع مواعيد المرضى"
+      "volumeSubtitle": "توزيع مواعيد المرضى",
+      "dailyTitle": "المواعيد حسب اليوم",
+      "completionRate": "معدل الإكمال"
     },
     "patients": {
       "newRegistered": "المرضى المسجلون حديثًا",
@@ -1052,10 +1077,12 @@
       "activeFilesDescription": "مؤهلون لمتابعة الرعاية",
       "inactiveRecords": "السجلات غير النشطة",
       "inactiveRecordsDescription": "الملفات السريرية المؤرشفة",
+      "totalPatients": "إجمالي ملفات المرضى",
       "genderDistribution": "التوزيع حسب الجنس",
       "genderSubtitle": "التركيبة الديموغرافية",
       "ageDemographics": "التوزيع العمري",
-      "ageSubtitle": "تصنيف المرضى حسب الفئة العمرية"
+      "ageSubtitle": "المرضى الحاليون حسب الفئة العمرية",
+      "dailyTitle": "التسجيلات الجديدة حسب اليوم"
     },
     "genders": {
       "male": "ذكر",
@@ -1066,13 +1093,17 @@
       "totalStaffDescription": "الأطباء المسجلون في السجل السريري",
       "activePractitioners": "الأطباء الممارسون النشطون",
       "activePractitionersDescription": "على رأس العمل حاليًا",
+      "newThisPeriod": "أطباء جدد خلال الفترة",
+      "averageFee": "متوسط رسوم الاستشارة",
       "productivityTitle": "تفصيل إنتاجية الأطباء",
-      "productivitySubtitle": "الزيارات والاستشارات والرسوم الناتجة لكل طبيب",
+      "productivitySubtitle": "المواعيد والزيارات وقيمة الفواتير لكل طبيب",
       "name": "اسم الطبيب",
       "specialization": "التخصص",
       "appointments": "المواعيد",
       "visitsConducted": "الزيارات المنجزة",
       "revenueYield": "الإيرادات الناتجة",
+      "registrationsTrend": "تسجيلات الأطباء الجديدة",
+      "specializationMix": "توزيع التخصصات",
       "empty": "لم يتم العثور على بيانات استشارات الأطباء لهذه الفترة."
     },
     "lab": {
@@ -1084,28 +1115,56 @@
       "routineOrdersDescription": "فحوصات مرضية قياسية",
       "topTests": "أكثر الفحوصات التشخيصية طلبًا",
       "topTestsSubtitle": "التحاليل والأشعة الأكثر تكرارًا",
+      "byStatus": "الطلبات حسب الحالة",
+      "byPriority": "الطلبات حسب الأولوية",
+      "dailyTitle": "طلبات المختبر حسب اليوم",
       "orderCount": "{{count}} طلبات",
       "empty": "لم يتم تسجيل فحوصات مخبرية تشخيصية خلال هذه الفترة."
     },
     "payments": {
       "totalCollected": "إجمالي المبالغ المحصلة",
-      "totalCollectedDescription": "إجمالي الأموال المستلمة",
+      "totalCollectedDescription": "صافي التحصيل بعد العمليات العكسية",
+      "grossCollected": "إجمالي التحصيل قبل العكس",
+      "reversed": "عمليات عكس",
+      "averagePayment": "متوسط الدفعة",
+      "totalReversed": "قيمة المبالغ المعكوسة",
       "transactions": "معاملات الدفع",
-      "transactionsDescription": "إيصالات التسوية الناجحة",
+      "transactionsDescription": "معاملات الدفع الناجحة",
       "collectionsByMethod": "التحصيلات حسب وسيلة الدفع",
-      "collectionsSubtitle": "توزيع طرق الدفع"
+      "collectionsSubtitle": "إجمالي التحصيل موزع حسب وسيلة الدفع",
+      "dailyTitle": "التحصيلات حسب اليوم",
+      "invoicesInPeriod": "الفواتير الصادرة خلال الفترة",
+      "invoicedInPeriod": "قيمة الفواتير خلال الفترة",
+      "outstandingInPeriod": "المستحق على فواتير الفترة"
     },
     "services": {
       "performed": "الخدمات المقدمة",
       "performedDescription": "الإجراءات والاستشارات المنفذة",
+      "operations": "عدد عمليات تنفيذ الخدمات",
       "revenueYield": "إيرادات الخدمات",
-      "revenueDescription": "إجمالي قيمة رسوم الخدمات",
+      "revenueDescription": "إيرادات الخدمات بعد الخصومات",
+      "averagePrice": "متوسط سعر الوحدة",
       "topTitle": "أبرز الإجراءات والخدمات السريرية",
-      "topSubtitle": "الخدمات الطبية الأعلى حجمًا",
+      "topSubtitle": "الخدمات الأعلى تنفيذًا خلال الفترة المحددة",
       "name": "اسم الخدمة",
       "performedCount": "عدد مرات التنفيذ",
       "grossRevenue": "إجمالي الإيرادات الناتجة",
+      "categoryBreakdown": "الإيرادات حسب الفئة",
+      "dailyTitle": "إيرادات الخدمات حسب اليوم",
       "empty": "لم يتم تسجيل بيانات أداء الخدمات خلال هذه الفترة."
+    },
+    "status": {
+      "scheduled": "مجدول",
+      "confirmed": "مؤكد",
+      "checked_in": "تم تسجيل الحضور",
+      "in_progress": "جارٍ",
+      "completed": "مكتمل",
+      "cancelled": "ملغي",
+      "no-show": "لم يحضر",
+      "ordered": "مطلوب",
+      "received": "مكتمل",
+      "routine": "اعتيادي",
+      "urgent": "عاجل"
     }
   },
   "appointments": {

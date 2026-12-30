@@ -49,7 +49,13 @@ const ClinicSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
       enum: ["USD", "EGP", "EUR", "SAR", "AED", "GBP"],
-      default: "USD",
+      default: "EGP",
+    },
+    currencySymbol: {
+      type: String,
+      required: true,
+      trim: true,
+      default: "ج.م",
     },
     tax_note: {
       type: String,

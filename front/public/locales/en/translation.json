@@ -281,6 +281,10 @@
     "institutionalLicense": "Institutional License",
     "standardSlotDuration": "Standard Slot Duration",
     "billingCurrency": "Billing Currency",
+    "defaultCurrency": "Default Currency",
+    "currencies": {
+      "EGP": "Egyptian Pound (EGP)"
+    },
     "operationalHours": "Operational Hours",
     "clinicSavedWithSync": "Clinic configuration saved and doctor schedule synchronized with no conflicts.",
     "syncDoctorScheduleTitle": "Automatically sync doctor schedule with clinic operational hours",
@@ -304,7 +308,7 @@
       "password": "Temporary password",
       "specialization": "Specialization",
       "licenseNumber": "License number",
-      "consultationFee": "Consultation fee ($)",
+      "consultationFee": "Consultation fee",
       "yearsOfExperience": "Years of experience",
       "bio": "Biography",
       "submit": "Create Doctor",
@@ -473,7 +477,7 @@
       "serviceCatalog": "Medical Service Catalog Item",
       "selectService": "Select service...",
       "quantity": "Quantity",
-      "discount": "Discount ($)",
+      "discount": "Discount",
       "notes": "Procedure Notes",
       "serviceSuccess": "Performed service recorded successfully.",
       "attachmentsTitle": "Medical Documents & Imaging",
@@ -487,7 +491,7 @@
       "billingTitle": "Encounter Financial Settlement & Invoice",
       "billingSubtitle": "Bill the consultation fee and any optional performed services, then settle the balance",
       "generateInvoice": "Generate Invoice",
-      "invoiceGenerated": "Invoice generated successfully. Total: ${{total}}.",
+      "invoiceGenerated": "Invoice generated successfully. Total: {{total}}.",
       "noInvoice": "No invoice generated for this encounter yet.",
       "invoiceOptionalServices": "The consultation fee can be invoiced on its own. Any performed services will be included as additional charges.",
       "invoiceSummary": "Invoice Summary",
@@ -581,7 +585,7 @@
       "procedureCodePlaceholder": "e.g. CNS-001",
       "category": "Category",
       "categoryPlaceholder": "e.g. Consultation",
-      "price": "Price ($)",
+      "price": "Price",
       "duration": "Duration (Mins)",
       "description": "Clinical Description",
       "descriptionPlaceholder": "Details regarding procedure prerequisites, follow-up rules, etc.",
@@ -854,8 +858,8 @@
       "servicesError": "Could not load performed services.",
       "servicesSubtotal": "Additional services subtotal",
       "noServicesForVisit": "No additional services are recorded for this visit.",
-      "discountLabel": "Discount ($)",
-      "taxLabel": "Tax ($)",
+      "discountLabel": "Discount",
+      "taxLabel": "Tax",
       "notesLabel": "Billing Notes",
       "notesPlaceholder": "Optional invoice or payment notes...",
       "subtotal": "Subtotal",
@@ -899,7 +903,7 @@
       "title": "Record Invoice Settlement",
       "invoiceNumberPrefix": "Invoice #",
       "remaining": "Remaining",
-      "amountLabel": "Payment Amount ($)",
+      "amountLabel": "Payment Amount",
       "maxPayable": "Maximum payable",
       "methodLabel": "Payment Method",
       "referenceLabel": "Transaction Reference / Cheque #",
@@ -1026,6 +1030,22 @@
     "title": "Analytics & Clinical Reports",
     "subtitle": "Operational metrics, patient throughput, financial yield, and clinician performance",
     "date": "Date",
+    "filters": {
+      "startDate": "From",
+      "endDate": "To",
+      "apply": "Apply filters",
+      "export": "Export CSV",
+      "refresh": "Refresh report",
+      "range": "Reporting period",
+      "invalidRange": "Choose a valid date range. The start date must not be after the end date."
+    },
+    "states": {
+      "errorTitle": "Report could not be loaded",
+      "errorDescription": "Check your connection and try again. Your selected filters have been kept.",
+      "empty": "No activity was found for this report and date range.",
+      "emptyChart": "There is no activity to chart for this period.",
+      "retry": "Try again"
+    },
     "tabs": {
       "revenue": "Financial Revenue",
       "appointments": "Appointments",
@@ -1039,7 +1059,8 @@
       "today": "Today",
       "week": "This Week",
       "month": "This Month",
-      "year": "This Year"
+      "year": "This Year",
+      "custom": "Custom Range"
     },
     "revenue": {
       "totalCollectedRevenue": "Total Collected Revenue",
@@ -1051,6 +1072,8 @@
       "dailyTitle": "Daily Financial Trajectory",
       "dailySubtitle": "Daily revenue collection records for the selected period",
       "dailyCollectedAmount": "Daily Collected Amount",
+      "currentReceivablesNote": "Current outstanding balance across all non-cancelled invoices",
+      "trendTitle": "Collections by day",
       "empty": "No revenue collection activity recorded for this period."
     },
     "appointments": {
@@ -1063,7 +1086,9 @@
       "cancellationsNoShows": "Cancellations & No-Shows",
       "cancellationsDescription": "Missed clinic bookings",
       "volumeByStatus": "Appointment Volume by Status",
-      "volumeSubtitle": "Distribution of patient appointments"
+      "volumeSubtitle": "Distribution of patient appointments",
+      "dailyTitle": "Appointments by day",
+      "completionRate": "Completion rate"
     },
     "patients": {
       "newRegistered": "New Registered Patients",
@@ -1072,10 +1097,12 @@
       "activeFilesDescription": "Eligible for ongoing care",
       "inactiveRecords": "Inactive Records",
       "inactiveRecordsDescription": "Archived clinical files",
+      "totalPatients": "Total patient files",
       "genderDistribution": "Gender Distribution",
       "genderSubtitle": "Demographic composition",
       "ageDemographics": "Age Demographics",
-      "ageSubtitle": "Patients categorized by age bracket"
+      "ageSubtitle": "Current patient population by age bracket",
+      "dailyTitle": "New registrations by day"
     },
     "genders": {
       "male": "Male",
@@ -1086,13 +1113,17 @@
       "totalStaffDescription": "Physicians on clinical register",
       "activePractitioners": "Active Practitioners",
       "activePractitionersDescription": "Currently on active duty",
+      "newThisPeriod": "New this period",
+      "averageFee": "Average consultation fee",
       "productivityTitle": "Physician Productivity Breakdown",
-      "productivitySubtitle": "Encounters, consultations, and generated fees by doctor",
+      "productivitySubtitle": "Appointments, visits, and invoiced revenue by doctor",
       "name": "Physician Name",
       "specialization": "Specialization",
       "appointments": "Appointments",
       "visitsConducted": "Visits Conducted",
       "revenueYield": "Revenue Yield",
+      "registrationsTrend": "New physician registrations",
+      "specializationMix": "Specialization mix",
       "empty": "No physician consultation data found for this period."
     },
     "lab": {
@@ -1104,28 +1135,56 @@
       "routineOrdersDescription": "Standard pathology tests",
       "topTests": "Top Diagnostic Tests",
       "topTestsSubtitle": "Most frequent labs and imaging",
+      "byStatus": "Orders by status",
+      "byPriority": "Orders by priority",
+      "dailyTitle": "Lab orders by day",
       "orderCount": "{{count}} orders",
       "empty": "No diagnostic laboratory investigations recorded for this period."
     },
     "payments": {
       "totalCollected": "Total Collected",
-      "totalCollectedDescription": "Total received funds",
+      "totalCollectedDescription": "Net collections after reversals",
+      "grossCollected": "Gross collected",
+      "reversed": "Reversed",
+      "averagePayment": "Average payment",
+      "totalReversed": "Reversed amount",
       "transactions": "Payment Transactions",
-      "transactionsDescription": "Successful settlement vouchers",
+      "transactionsDescription": "Successful payment transactions",
       "collectionsByMethod": "Collections by Payment Instrument",
-      "collectionsSubtitle": "Payment methods distribution"
+      "collectionsSubtitle": "Gross collections grouped by payment method",
+      "dailyTitle": "Collections by day",
+      "invoicesInPeriod": "Invoices issued in period",
+      "invoicedInPeriod": "Invoiced in period",
+      "outstandingInPeriod": "Outstanding on period invoices"
     },
     "services": {
       "performed": "Services Performed",
       "performedDescription": "Procedures and consultations conducted",
+      "operations": "Service operations",
       "revenueYield": "Services Revenue Yield",
-      "revenueDescription": "Gross service fee value",
+      "revenueDescription": "Service revenue after line discounts",
+      "averagePrice": "Average unit price",
       "topTitle": "Top Clinical Procedures & Services",
-      "topSubtitle": "Highest volume medical services",
+      "topSubtitle": "Highest-volume services in the selected period",
       "name": "Service Name",
       "performedCount": "Performed Count",
       "grossRevenue": "Gross Generated Revenue",
+      "categoryBreakdown": "Revenue by category",
+      "dailyTitle": "Service revenue by day",
       "empty": "No service performance data recorded for this period."
+    },
+    "status": {
+      "scheduled": "Scheduled",
+      "confirmed": "Confirmed",
+      "checked_in": "Checked in",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no-show": "No-show",
+      "ordered": "Ordered",
+      "received": "Completed",
+      "routine": "Routine",
+      "urgent": "Urgent"
     }
   },
   "appointments": {

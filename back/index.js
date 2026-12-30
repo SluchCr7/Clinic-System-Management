@@ -1,6 +1,8 @@
 require("dotenv").config();
 
 const express = require("express");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./swagger");
 const helmet = require("helmet");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
@@ -151,6 +153,48 @@ app.get("/health", (req, res) => {
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
   });
+});
+
+// -------------------------
+// API Documentation
+// -------------------------
+app.use(
+  "/api-docs",
+  helmet.contentSecurityPolicy({
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", "data:"],
+      connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
+    },
+  }),
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    customSiteTitle: "Clinic Management API — API Docs",
+    customCss: `
+      .swagger-ui .topbar { background-color: #0f766e; }
+      .swagger-ui .topbar-wrapper img { display: none; }
+      .swagger-ui .topbar-wrapper::after {
+        content: "Clinic Management API";
+        color: #fff;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .swagger-ui .info .title { color: #0f766e; }
+    `,
+    swaggerOptions: {
+      docExpansion: "none",
+      filter: true,
+      displayRequestDuration: true,
+      defaultModelsExpandDepth: -1,
+    },
+  })
+);
+
+app.get("/api-docs.json", (req, res) => {
+  res.json(swaggerSpec);
 });
 
 // -------------------------

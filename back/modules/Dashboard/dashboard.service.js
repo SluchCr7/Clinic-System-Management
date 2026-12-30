@@ -8,6 +8,7 @@ const LabOrder = require("../LabOrder/labOrder.model");
 const PerformedService = require("../performedService/performedService.model");
 const {
   getReportDateRange,
+  parseCairoDate,
 } = require("./dashboard.utils");
 const getTodayRange = () => {
   const now = new Date();
@@ -20,8 +21,8 @@ const getTodayRange = () => {
   }).format(now);
 
   return {
-    startOfDay: new Date(`${cairoDate}T00:00:00+03:00`),
-    endOfDay: new Date(`${cairoDate}T23:59:59.999+03:00`),
+    startOfDay: parseCairoDate(cairoDate),
+    endOfDay: parseCairoDate(cairoDate, true),
   };
 };
 
@@ -408,8 +409,9 @@ const getRevenueReport = async ({
     endDate,
   });
 
-  const [financialStats, dailyRevenue] = await Promise.all([
-    Payment.aggregate([
+  const [financialStats, dailyRevenue, invoiceStats, outstandingStats] =
+    await Promise.all([
+      Payment.aggregate([
       {
         $match: {
           paidAt: {
@@ -426,9 +428,9 @@ const getRevenueReport = async ({
           },
         },
       },
-    ]),
+      ]),
 
-    Payment.aggregate([
+      Payment.aggregate([
       {
         $match: {
           paidAt: {
@@ -456,33 +458,36 @@ const getRevenueReport = async ({
           _id: 1,
         },
       },
-    ]),
-  ]);
-
-  const invoiceStats = await Invoice.aggregate([
-    {
-      $match: {
-        issuedAt: {
-          $gte: start,
-          $lte: end,
+      ]),
+      Invoice.aggregate([
+        {
+          $match: {
+            issuedAt: { $gte: start, $lte: end },
+            status: { $ne: "cancelled" },
+          },
         },
-        status: {
-          $ne: "cancelled",
+        {
+          $group: {
+            _id: null,
+            totalInvoiced: { $sum: "$total" },
+          },
         },
-      },
-    },
-    {
-      $group: {
-        _id: null,
-        totalInvoiced: {
-          $sum: "$total",
+      ]),
+      Invoice.aggregate([
+        {
+          $match: {
+            status: { $ne: "cancelled" },
+            remainingAmount: { $gt: 0 },
+          },
         },
-        totalOutstanding: {
-          $sum: "$remainingAmount",
+        {
+          $group: {
+            _id: null,
+            totalOutstanding: { $sum: "$remainingAmount" },
+          },
         },
-      },
-    },
-  ]);
+      ]),
+    ]);
 
   return {
     period,
@@ -492,7 +497,7 @@ const getRevenueReport = async ({
     },
     totalRevenue: financialStats[0]?.totalRevenue || 0,
     totalInvoiced: invoiceStats[0]?.totalInvoiced || 0,
-    totalOutstanding: invoiceStats[0]?.totalOutstanding || 0,
+    totalOutstanding: outstandingStats[0]?.totalOutstanding || 0,
     dailyRevenue: dailyRevenue.map((item) => ({
       date: item._id,
       revenue: item.revenue,
@@ -645,85 +650,77 @@ const getPatientsReport = async ({
     endDate,
   });
 
-  const [currentStats, periodStats, genderStats, dailyStats] = await Promise.all([
-    Patient.aggregate([
-      {
-        $group: {
-          _id: null,
-          totalPatients: { $sum: 1 },
-          activePatients: {
-            $sum: {
-              $cond: [{ $eq: ["$isActive", true] }, 1, 0],
+  const [currentStats, periodStats, genderStats, ageStats, dailyStats] =
+    await Promise.all([
+      Patient.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalPatients: { $sum: 1 },
+            activePatients: {
+              $sum: { $cond: [{ $eq: ["$isActive", true] }, 1, 0] },
+            },
+            inactivePatients: {
+              $sum: { $cond: [{ $eq: ["$isActive", false] }, 1, 0] },
             },
           },
-          inactivePatients: {
-            $sum: {
-              $cond: [{ $eq: ["$isActive", false] }, 1, 0],
+        },
+      ]),
+      Patient.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: start, $lte: end },
+          },
+        },
+        { $group: { _id: null, newPatients: { $sum: 1 } } },
+      ]),
+      Patient.aggregate([
+        { $group: { _id: "$gender", count: { $sum: 1 } } },
+      ]),
+      Patient.aggregate([
+        { $match: { dateOfBirth: { $type: "date" } } },
+        {
+          $project: {
+            age: {
+              $dateDiff: {
+                startDate: "$dateOfBirth",
+                endDate: new Date(),
+                unit: "year",
+                timezone: "Africa/Cairo",
+              },
             },
           },
         },
-      },
-    ]),
-    Patient.aggregate([
-      {
-        $match: {
-          createdAt: {
-            $gte: start,
-            $lte: end,
+        {
+          $bucket: {
+            groupBy: "$age",
+            boundaries: [0, 18, 30, 45, 60, 131],
+            default: "unknown",
+            output: { count: { $sum: 1 } },
           },
         },
-      },
-      {
-        $group: {
-          _id: null,
-          newPatients: { $sum: 1 },
-        },
-      },
-    ]),
-    Patient.aggregate([
-      {
-        $match: {
-          createdAt: {
-            $gte: start,
-            $lte: end,
+      ]),
+      Patient.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: start, $lte: end },
           },
         },
-      },
-      {
-        $group: {
-          _id: "$gender",
-          count: { $sum: 1 },
-        },
-      },
-    ]),
-    Patient.aggregate([
-      {
-        $match: {
-          createdAt: {
-            $gte: start,
-            $lte: end,
-          },
-        },
-      },
-      {
-        $group: {
-          _id: {
-            $dateToString: {
-              format: "%Y-%m-%d",
-              date: "$createdAt",
-              timezone: "Africa/Cairo",
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: "Africa/Cairo",
+              },
             },
+            count: { $sum: 1 },
           },
-          count: { $sum: 1 },
         },
-      },
-      {
-        $sort: {
-          _id: 1,
-        },
-      },
-    ]),
-  ]);
+        { $sort: { _id: 1 } },
+      ]),
+    ]);
 
   const currentPatients = currentStats[0] || {
     totalPatients: 0,
@@ -734,6 +731,26 @@ const getPatientsReport = async ({
   const periodPatients = periodStats[0] || {
     newPatients: 0,
   };
+  const ageGroupLabels = {
+    0: "0-17",
+    18: "18-29",
+    30: "30-44",
+    45: "45-59",
+    60: "60+",
+  };
+  const patientsByAgeGroup = {
+    "0-17": 0,
+    "18-29": 0,
+    "30-44": 0,
+    "45-59": 0,
+    "60+": 0,
+    unknown: 0,
+  };
+  ageStats.forEach((item) => {
+    const label = ageGroupLabels[item._id];
+    if (label) patientsByAgeGroup[label] = item.count;
+    else if (item._id === "unknown") patientsByAgeGroup.unknown = item.count;
+  });
 
   return {
     period,
@@ -748,11 +765,12 @@ const getPatientsReport = async ({
     },
     periodStats: {
       newPatients: periodPatients.newPatients,
-      gender: {
-        male: getStatusCount(genderStats, "male"),
-        female: getStatusCount(genderStats, "female"),
-      },
     },
+    patientsByGender: {
+      male: getStatusCount(genderStats, "male"),
+      female: getStatusCount(genderStats, "female"),
+    },
+    patientsByAgeGroup,
     dailyNewPatients: dailyStats.map((item) => ({
       date: item._id,
       count: item.count,
@@ -771,7 +789,18 @@ const getDoctorsReport = async ({
     endDate,
   });
 
-  const [currentStats, periodStats, specializationStats, experienceStats, feeStats, dailyStats] = await Promise.all([
+  const [
+    currentStats,
+    periodStats,
+    specializationStats,
+    experienceStats,
+    feeStats,
+    dailyStats,
+    appointmentPerformance,
+    visitPerformance,
+    revenuePerformance,
+    doctors,
+  ] = await Promise.all([
     Doctor.aggregate([
       {
         $group: {
@@ -869,6 +898,60 @@ const getDoctorsReport = async ({
         },
       },
     ]),
+    Appointment.aggregate([
+      {
+        $match: {
+          appointmentDate: { $gte: start, $lte: end },
+        },
+      },
+      {
+        $group: {
+          _id: "$doctor",
+          appointmentCount: { $sum: 1 },
+        },
+      },
+    ]),
+    Visit.aggregate([
+      {
+        $addFields: {
+          reportDate: {
+            $ifNull: [
+              "$completedAt",
+              { $ifNull: ["$startedAt", "$createdAt"] },
+            ],
+          },
+        },
+      },
+      {
+        $match: {
+          reportDate: { $gte: start, $lte: end },
+        },
+      },
+      {
+        $group: {
+          _id: "$doctor",
+          visitCount: { $sum: 1 },
+        },
+      },
+    ]),
+    Invoice.aggregate([
+      {
+        $match: {
+          issuedAt: { $gte: start, $lte: end },
+          status: { $ne: "cancelled" },
+        },
+      },
+      {
+        $group: {
+          _id: "$doctor",
+          revenueGenerated: { $sum: "$total" },
+        },
+      },
+    ]),
+    Doctor.find({})
+      .select("user specialization")
+      .populate({ path: "user", select: "firstName lastName" })
+      .lean(),
   ]);
 
   const current = currentStats[0] || {
@@ -881,6 +964,31 @@ const getDoctorsReport = async ({
 
   const periodData = periodStats[0] || { newDoctors: 0 };
   const feeData = feeStats[0] || { minimumFee: 0, maximumFee: 0 };
+  const appointmentsByDoctor = new Map(
+    appointmentPerformance.map((item) => [item._id.toString(), item.appointmentCount])
+  );
+  const visitsByDoctor = new Map(
+    visitPerformance.map((item) => [item._id.toString(), item.visitCount])
+  );
+  const revenueByDoctor = new Map(
+    revenuePerformance.map((item) => [item._id.toString(), item.revenueGenerated])
+  );
+  const doctorPerformance = doctors
+    .map((doctor) => ({
+      doctorId: doctor._id.toString(),
+      doctorName: doctor.user
+        ? `${doctor.user.firstName || ""} ${doctor.user.lastName || ""}`.trim()
+        : "Unknown doctor",
+      specialization: doctor.specialization || "",
+      appointmentCount: appointmentsByDoctor.get(doctor._id.toString()) || 0,
+      visitCount: visitsByDoctor.get(doctor._id.toString()) || 0,
+      revenueGenerated: revenueByDoctor.get(doctor._id.toString()) || 0,
+    }))
+    .sort(
+      (left, right) =>
+        right.revenueGenerated - left.revenueGenerated ||
+        right.visitCount - left.visitCount
+    );
 
   return {
     period,
@@ -919,6 +1027,7 @@ const getDoctorsReport = async ({
         count: item.count,
       })),
     },
+    doctorPerformance,
     dailyNewDoctors: dailyStats.map((item) => ({
       date: item._id,
       count: item.count,
@@ -937,7 +1046,7 @@ const getLabOrdersReport = async ({
     endDate,
   });
 
-  const [statusStats, priorityStats, dailyStats] = await Promise.all([
+  const [statusStats, priorityStats, dailyStats, testStats] = await Promise.all([
     LabOrder.aggregate([
       {
         $match: {
@@ -948,11 +1057,44 @@ const getLabOrdersReport = async ({
         },
       },
       {
-        $group: {
-          _id: "$status",
-          count: { $sum: 1 },
+        $addFields: {
+          reportStatus: {
+            $switch: {
+              branches: [
+                {
+                  case: {
+                    $in: [
+                      { $toLower: { $ifNull: ["$status", "ordered"] } },
+                      ["requested", "ordered"],
+                    ],
+                  },
+                  then: "ordered",
+                },
+                {
+                  case: {
+                    $in: [
+                      { $toLower: { $ifNull: ["$status", "ordered"] } },
+                      ["result_received", "received", "completed"],
+                    ],
+                  },
+                  then: "completed",
+                },
+                {
+                  case: {
+                    $in: [
+                      { $toLower: { $ifNull: ["$status", "ordered"] } },
+                      ["cancelled", "canceled"],
+                    ],
+                  },
+                  then: "cancelled",
+                },
+              ],
+              default: "ordered",
+            },
+          },
         },
       },
+      { $group: { _id: "$reportStatus", count: { $sum: 1 } } },
     ]),
     LabOrder.aggregate([
       {
@@ -964,8 +1106,24 @@ const getLabOrdersReport = async ({
         },
       },
       {
+        $addFields: {
+          reportPriority: {
+            $cond: [
+              {
+                $in: [
+                  { $toLower: { $ifNull: ["$priority", "routine"] } },
+                  ["urgent", "stat"],
+                ],
+              },
+              "urgent",
+              "routine",
+            ],
+          },
+        },
+      },
+      {
         $group: {
-          _id: "$priority",
+          _id: "$reportPriority",
           count: { $sum: 1 },
         },
       },
@@ -989,7 +1147,40 @@ const getLabOrdersReport = async ({
                 timezone: "Africa/Cairo",
               },
             },
-            status: "$status",
+            status: {
+              $switch: {
+                branches: [
+                  {
+                    case: {
+                      $in: [
+                        { $toLower: { $ifNull: ["$status", "ordered"] } },
+                        ["requested", "ordered"],
+                      ],
+                    },
+                    then: "ordered",
+                  },
+                  {
+                    case: {
+                      $in: [
+                        { $toLower: { $ifNull: ["$status", "ordered"] } },
+                        ["result_received", "received", "completed"],
+                      ],
+                    },
+                    then: "completed",
+                  },
+                  {
+                    case: {
+                      $in: [
+                        { $toLower: { $ifNull: ["$status", "ordered"] } },
+                        ["cancelled", "canceled"],
+                      ],
+                    },
+                    then: "cancelled",
+                  },
+                ],
+                default: "ordered",
+              },
+            },
           },
           count: { $sum: 1 },
         },
@@ -1000,17 +1191,17 @@ const getLabOrdersReport = async ({
           total: { $sum: "$count" },
           ordered: {
             $sum: {
-              $cond: [{ $eq: ["$_id.status", "REQUESTED"] }, "$count", 0],
+              $cond: [{ $eq: ["$_id.status", "ordered"] }, "$count", 0],
             },
           },
           completed: {
             $sum: {
-              $cond: [{ $eq: ["$_id.status", "RESULT_RECEIVED"] }, "$count", 0],
+              $cond: [{ $eq: ["$_id.status", "completed"] }, "$count", 0],
             },
           },
           cancelled: {
             $sum: {
-              $cond: [{ $eq: ["$_id.status", "CANCELLED"] }, "$count", 0],
+              $cond: [{ $eq: ["$_id.status", "cancelled"] }, "$count", 0],
             },
           },
         },
@@ -1020,6 +1211,61 @@ const getLabOrdersReport = async ({
           _id: 1,
         },
       },
+    ]),
+    LabOrder.aggregate([
+      {
+        $match: {
+          orderedAt: { $gte: start, $lte: end },
+        },
+      },
+      {
+        $project: {
+          testItems: {
+            $cond: [
+              {
+                $gt: [
+                  { $size: { $ifNull: ["$items", []] } },
+                  0,
+                ],
+              },
+              {
+                $map: {
+                  input: { $ifNull: ["$items", []] },
+                  as: "item",
+                  in: {
+                    name: "$$item.name",
+                    status: {
+                      $toLower: { $ifNull: ["$$item.status", "ordered"] },
+                    },
+                  },
+                },
+              },
+              {
+                $map: {
+                  input: { $ifNull: ["$tests", []] },
+                  as: "test",
+                  in: { name: "$$test.name", status: "ordered" },
+                },
+              },
+            ],
+          },
+        },
+      },
+      { $unwind: "$testItems" },
+      {
+        $match: {
+          "testItems.name": { $type: "string", $ne: "" },
+          "testItems.status": { $ne: "cancelled" },
+        },
+      },
+      {
+        $group: {
+          _id: "$testItems.name",
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { count: -1, _id: 1 } },
+      { $limit: 10 },
     ]),
   ]);
 
@@ -1033,15 +1279,18 @@ const getLabOrdersReport = async ({
     },
     totalOrders,
     byStatus: {
-      ordered: getStatusCount(statusStats, "REQUESTED"),
-      completed: getStatusCount(statusStats, "RESULT_RECEIVED"),
-      cancelled: getStatusCount(statusStats, "CANCELLED"),
+      ordered: getStatusCount(statusStats, "ordered"),
+      completed: getStatusCount(statusStats, "completed"),
+      cancelled: getStatusCount(statusStats, "cancelled"),
     },
     byPriority: {
       routine: getStatusCount(priorityStats, "routine"),
       urgent: getStatusCount(priorityStats, "urgent"),
-      stat: getStatusCount(priorityStats, "stat"),
     },
+    topTests: testStats.map((item) => ({
+      name: item._id,
+      count: item.count,
+    })),
     dailyOrders: dailyStats.map((item) => ({
       date: item._id,
       total: item.total,
@@ -1076,11 +1325,41 @@ const getPaymentsReport = async ({
       {
         $group: {
           _id: null,
-          totalCollected: { $sum: "$amount" },
-          paymentCount: { $sum: 1 },
-          averagePayment: { $avg: "$amount" },
-          minimumPayment: { $min: "$amount" },
-          maximumPayment: { $max: "$amount" },
+          grossCollected: {
+            $sum: {
+              $cond: [{ $ne: ["$isReversal", true] }, "$amount", 0],
+            },
+          },
+          totalReversed: {
+            $sum: {
+              $cond: [
+                { $eq: ["$isReversal", true] },
+                { $abs: "$amount" },
+                0,
+              ],
+            },
+          },
+          paymentCount: {
+            $sum: { $cond: [{ $ne: ["$isReversal", true] }, 1, 0] },
+          },
+          reversalCount: {
+            $sum: { $cond: [{ $eq: ["$isReversal", true] }, 1, 0] },
+          },
+          averagePayment: {
+            $avg: {
+              $cond: [{ $ne: ["$isReversal", true] }, "$amount", null],
+            },
+          },
+          minimumPayment: {
+            $min: {
+              $cond: [{ $ne: ["$isReversal", true] }, "$amount", null],
+            },
+          },
+          maximumPayment: {
+            $max: {
+              $cond: [{ $ne: ["$isReversal", true] }, "$amount", null],
+            },
+          },
         },
       },
     ]),
@@ -1092,6 +1371,9 @@ const getPaymentsReport = async ({
             $lte: end,
           },
         },
+      },
+      {
+        $match: { isReversal: { $ne: true } },
       },
       {
         $group: {
@@ -1123,7 +1405,26 @@ const getPaymentsReport = async ({
             },
           },
           amount: { $sum: "$amount" },
-          count: { $sum: 1 },
+          grossAmount: {
+            $sum: {
+              $cond: [{ $ne: ["$isReversal", true] }, "$amount", 0],
+            },
+          },
+          reversedAmount: {
+            $sum: {
+              $cond: [
+                { $eq: ["$isReversal", true] },
+                { $abs: "$amount" },
+                0,
+              ],
+            },
+          },
+          count: {
+            $sum: { $cond: [{ $ne: ["$isReversal", true] }, 1, 0] },
+          },
+          reversalCount: {
+            $sum: { $cond: [{ $eq: ["$isReversal", true] }, 1, 0] },
+          },
         },
       },
       {
@@ -1139,21 +1440,14 @@ const getPaymentsReport = async ({
             $gte: start,
             $lte: end,
           },
+          status: { $ne: "cancelled" },
         },
       },
       {
         $group: {
           _id: null,
-          totalInvoiced: {
-            $sum: {
-              $cond: [{ $ne: ["$status", "cancelled"] }, "$total", 0],
-            },
-          },
-          totalOutstanding: {
-            $sum: {
-              $cond: [{ $ne: ["$status", "cancelled"] }, "$remainingAmount", 0],
-            },
-          },
+          totalInvoiced: { $sum: "$total" },
+          totalOutstanding: { $sum: "$remainingAmount" },
           invoiceCount: { $sum: 1 },
         },
       },
@@ -1161,8 +1455,10 @@ const getPaymentsReport = async ({
   ]);
 
   const payments = paymentStats[0] || {
-    totalCollected: 0,
+    grossCollected: 0,
+    totalReversed: 0,
     paymentCount: 0,
+    reversalCount: 0,
     averagePayment: 0,
     minimumPayment: 0,
     maximumPayment: 0,
@@ -1181,8 +1477,11 @@ const getPaymentsReport = async ({
       end,
     },
     payments: {
-      totalCollected: payments.totalCollected,
+      totalCollected: payments.grossCollected - payments.totalReversed,
+      grossCollected: payments.grossCollected,
+      totalReversed: payments.totalReversed,
       paymentCount: payments.paymentCount,
+      reversalCount: payments.reversalCount,
       averagePayment: Number((payments.averagePayment || 0).toFixed(2)),
       minimumPayment: payments.minimumPayment,
       maximumPayment: payments.maximumPayment,
@@ -1204,7 +1503,10 @@ const getPaymentsReport = async ({
     dailyPayments: dailyStats.map((item) => ({
       date: item._id,
       amount: item.amount,
+      grossAmount: item.grossAmount,
+      reversedAmount: item.reversedAmount,
       count: item.count,
+      reversalCount: item.reversalCount,
     })),
   };
 };
@@ -1237,7 +1539,10 @@ const getMedicalServicesReport = async ({
           totalOperations: { $sum: 1 },
           totalRevenue: {
             $sum: {
-              $subtract: [{ $multiply: ["$price", "$quantity"] }, "$discount"],
+              $subtract: [
+                { $multiply: ["$price", "$quantity"] },
+                { $ifNull: ["$discount", 0] },
+              ],
             },
           },
           averageServicePrice: { $avg: "$price" },
@@ -1264,12 +1569,16 @@ const getMedicalServicesReport = async ({
           operations: { $sum: 1 },
           revenue: {
             $sum: {
-              $subtract: [{ $multiply: ["$price", "$quantity"] }, "$discount"],
+              $subtract: [
+                { $multiply: ["$price", "$quantity"] },
+                { $ifNull: ["$discount", 0] },
+              ],
             },
           },
         },
       },
-      { $sort: { revenue: -1 } },
+      { $sort: { quantity: -1, revenue: -1 } },
+      { $limit: 10 },
     ]),
     PerformedService.aggregate([
       {
@@ -1296,11 +1605,14 @@ const getMedicalServicesReport = async ({
       },
       {
         $group: {
-          _id: "$serviceData.category",
+          _id: { $ifNull: ["$category", "$serviceData.category"] },
           quantity: { $sum: "$quantity" },
           revenue: {
             $sum: {
-              $subtract: [{ $multiply: ["$price", "$quantity"] }, "$discount"],
+              $subtract: [
+                { $multiply: ["$price", "$quantity"] },
+                { $ifNull: ["$discount", 0] },
+              ],
             },
           },
         },
@@ -1329,7 +1641,10 @@ const getMedicalServicesReport = async ({
           operations: { $sum: 1 },
           revenue: {
             $sum: {
-              $subtract: [{ $multiply: ["$price", "$quantity"] }, "$discount"],
+              $subtract: [
+                { $multiply: ["$price", "$quantity"] },
+                { $ifNull: ["$discount", 0] },
+              ],
             },
           },
         },

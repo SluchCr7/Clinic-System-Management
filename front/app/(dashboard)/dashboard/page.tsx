@@ -9,6 +9,8 @@ import { useGetDashboardOverviewQuery } from "@/services/api/dashboardApi";
 import { useGetAppointmentsQuery } from "@/services/api/appointmentApi";
 import { useGetPatientsQuery } from "@/services/api/patientApi";
 import { useGetPaymentsQuery } from "@/services/api/paymentApi";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import {
   PageHeader,
   StatCard,
@@ -33,6 +35,7 @@ import {
 
 export default function DashboardPage() {
   const { t, i18n } = useTranslation();
+  const { currency } = useClinicCurrency();
   const user = useAppSelector(selectCurrentUser);
   const role = useAppSelector(selectUserRole);
 
@@ -235,16 +238,16 @@ export default function DashboardPage() {
             value={
               isOverviewLoading
                 ? "..."
-                : `$${(overview?.financial?.totalCollected ?? 0).toLocaleString()}`
+                : formatCurrency(overview?.financial?.totalCollected, currency)
             }
             subtitle={t("dashboard.revenueSubtitle", {
-              value: `$${(overview?.financial?.todayRevenue ?? 0).toLocaleString()}`,
+              value: formatCurrency(overview?.financial?.todayRevenue, currency),
             })}
             icon={<LuDollarSign className="w-4 h-4" />}
             breakdown={[
               {
                 label: t("dashboard.outstanding"),
-                value: `$${(overview?.financial?.totalOutstanding ?? 0).toLocaleString()}`,
+                value: formatCurrency(overview?.financial?.totalOutstanding, currency),
               },
             ]}
           />

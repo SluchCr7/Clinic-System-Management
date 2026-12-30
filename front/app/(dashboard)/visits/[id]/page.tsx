@@ -24,6 +24,8 @@ import { useCreatePaymentMutation } from "@/services/api/paymentApi";
 import { selectUserRole } from "@/features/auth/authSelectors";
 import { useAppSelector } from "@/redux/hooks";
 import { hasPermission } from "@/lib/permissions";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import VisitLifecyclePanel from "@/components/visits/VisitLifecyclePanel";
 import PendingOrdersPanel from "@/components/visits/PendingOrdersPanel";
 import { extractApiError } from "@/services/api/baseQuery";
@@ -67,7 +69,11 @@ import {
 } from "react-icons/lu";
 
 export default function VisitWorkspacePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { currency, currencySymbol } = useClinicCurrency();
+  const currencyInputLabel = i18n.language.startsWith("ar")
+    ? currencySymbol
+    : currency;
   const params = useParams();
   const visitId = params.id as string;
   const role = useAppSelector(selectUserRole);
@@ -386,7 +392,7 @@ export default function VisitWorkspacePage() {
 
       toast.success(
         t("visits.workspace.invoiceGenerated", {
-          total: result.data.total.toFixed(2),
+          total: formatCurrency(result.data.total, currency),
         })
       );
     } catch (err) {
@@ -526,19 +532,19 @@ export default function VisitWorkspacePage() {
     {
       key: "price",
       header: t("invoices.modal.rate"),
-      render: (s) => <span className="text-xs font-mono">${s.price.toFixed(2)}</span>,
+      render: (s) => <span className="text-xs font-mono">{formatCurrency(s.price, currency)}</span>,
     },
     {
       key: "discount",
       header: t("invoices.modal.discount"),
-      render: (s) => <span className="text-xs font-mono">-${s.discount.toFixed(2)}</span>,
+      render: (s) => <span className="text-xs font-mono">-{formatCurrency(s.discount, currency)}</span>,
     },
     {
       key: "total",
       header: t("invoices.modal.total"),
       render: (s) => (
         <span className="text-xs font-bold font-mono text-ink">
-          ${(s.price * s.quantity - s.discount).toFixed(2)}
+          {formatCurrency(s.price * s.quantity - s.discount, currency)}
         </span>
       ),
     },
@@ -689,7 +695,7 @@ export default function VisitWorkspacePage() {
               {visitInvoice ? (
                 <div>
                   <span className="font-mono font-bold text-ink text-sm">
-                    ${visitInvoice.total.toFixed(2)}
+                    {formatCurrency(visitInvoice.total, currency)}
                   </span>
                   <div className="mt-1">
                     <StatusBadge status={visitInvoice.status} size="sm" />
@@ -701,7 +707,7 @@ export default function VisitWorkspacePage() {
                   <span className="text-xs text-slate-muted block">
                     {t("invoices.create.consultationFee")}:{" "}
                     {typeof visitDoctor?.consultationFee === "number"
-                      ? `$${visitDoctor.consultationFee.toFixed(2)}`
+                      ? formatCurrency(visitDoctor.consultationFee, currency)
                       : t("invoices.create.consultationUnavailable")}
                   </span>
                   {canManageBilling && (
@@ -1066,16 +1072,16 @@ export default function VisitWorkspacePage() {
                             : `${item.serviceName} (${item.serviceCode})`}
                           {item.type !== "consultation" && item.discount > 0 && (
                             <span className="block text-[10px] font-normal text-status-success">
-                              {t("invoices.modal.discount")}: -${item.discount.toFixed(2)}
+                              {t("invoices.modal.discount")}: -{formatCurrency(item.discount, currency)}
                             </span>
                           )}
                         </td>
                         <td className="py-2 px-2 text-right text-slate-dark">{item.quantity}</td>
                         <td className="py-2 px-3 text-right text-slate-dark">
-                          ${item.unitPrice.toFixed(2)}
+                          {formatCurrency(item.unitPrice, currency)}
                         </td>
                         <td className="py-2 px-3 text-right font-semibold text-ink">
-                          ${item.total.toFixed(2)}
+                          {formatCurrency(item.total, currency)}
                         </td>
                       </tr>
                     ))}
@@ -1087,26 +1093,26 @@ export default function VisitWorkspacePage() {
               <div className="flex flex-col sm:flex-row justify-between items-start gap-4 p-4 bg-paper rounded-lg border border-border-subtle text-xs">
                 <div className="flex flex-col gap-1">
                   <span className="text-slate-muted">
-                    {t("invoices.modal.subtotal")}: ${visitInvoice.subtotal.toFixed(2)}
+                    {t("invoices.modal.subtotal")}: {formatCurrency(visitInvoice.subtotal, currency)}
                   </span>
                   {visitInvoice.discount > 0 && (
                     <span className="text-status-success">
-                      {t("invoices.modal.discount")}: -${visitInvoice.discount.toFixed(2)}
+                      {t("invoices.modal.discount")}: -{formatCurrency(visitInvoice.discount, currency)}
                     </span>
                   )}
                   {visitInvoice.tax > 0 && (
                     <span className="text-slate-muted">
-                      {t("invoices.modal.tax")}: +${visitInvoice.tax.toFixed(2)}
+                      {t("invoices.modal.tax")}: +{formatCurrency(visitInvoice.tax, currency)}
                     </span>
                   )}
                   <span className="font-semibold text-ink">
                     Payment Status: <span className="capitalize">{visitInvoice.status.replace("_", " ")}</span>
                   </span>
                   <span className="text-slate-muted">
-                    Total Amount: ${visitInvoice.total.toFixed(2)} | Amount Paid: ${visitInvoice.paidAmount.toFixed(2)}
+                    Total Amount: {formatCurrency(visitInvoice.total, currency)} | Amount Paid: {formatCurrency(visitInvoice.paidAmount, currency)}
                   </span>
                   <span className="font-bold text-sm text-status-error">
-                    Remaining Balance Due: ${visitInvoice.remainingAmount.toFixed(2)}
+                    Remaining Balance Due: {formatCurrency(visitInvoice.remainingAmount, currency)}
                   </span>
                 </div>
 
@@ -1407,7 +1413,7 @@ export default function VisitWorkspacePage() {
               options={
                 catalogServicesData?.data?.map((s) => ({
                   value: s._id,
-                  label: `${s.name} (${s.code}) - $${s.price.toFixed(2)}`,
+                  label: `${s.name} (${s.code}) - ${formatCurrency(s.price, currency)}`,
                 })) || []
               }
               required
@@ -1533,13 +1539,13 @@ export default function VisitWorkspacePage() {
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
         title={t("visits.workspace.recordPayment")}
-        subtitle={`Invoice #${visitInvoice?.invoiceNumber} - Balance: $${visitInvoice?.remainingAmount.toFixed(2)}`}
+        subtitle={`Invoice #${visitInvoice?.invoiceNumber} - Balance: ${formatCurrency(visitInvoice?.remainingAmount, currency)}`}
         size="md"
       >
         <form onSubmit={handleRecordPayment} className="flex flex-col gap-3 text-xs">
           <div>
             <label className="text-[10px] uppercase font-semibold text-slate-muted block mb-1">
-              {t("invoices.payment.amountLabel")} *
+              {t("invoices.payment.amountLabel")} ({currencyInputLabel}) *
             </label>
             <Input
               type="number"

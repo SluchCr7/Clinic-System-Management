@@ -32,6 +32,8 @@ import {
 import { extractApiError } from "@/services/api/baseQuery";
 import { selectUserRole, selectCurrentUser } from "@/features/auth/authSelectors";
 import { useAppSelector } from "@/redux/hooks";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import {
   LuPlus,
   LuPencil,
@@ -139,7 +141,11 @@ function generateSuggestedCode(name: string): string {
 }
 
 export default function MedicalServicesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { currency, currencySymbol } = useClinicCurrency();
+  const currencyInputLabel = i18n.language.startsWith("ar")
+    ? currencySymbol
+    : currency;
   const role = useAppSelector(selectUserRole);
   const currentUser = useAppSelector(selectCurrentUser);
 
@@ -474,7 +480,7 @@ export default function MedicalServicesPage() {
       toast.error("لا توجد خدمات متاحة للتصدير.");
       return;
     }
-    const headers = ["الكود", "اسم الخدمة", "الفئة", "السعر (ج.م)", "المدة (دقيقة)", "الحالة", "الوصف"];
+    const headers = ["الكود", "اسم الخدمة", "الفئة", `السعر (${currencyInputLabel})`, "المدة (دقيقة)", "الحالة", "الوصف"];
     const rows = data.data.map((s) => [
       `"${s.code.replace(/"/g, '""')}"`,
       `"${s.name.replace(/"/g, '""')}"`,
@@ -620,7 +626,7 @@ export default function MedicalServicesPage() {
         header: t("medicalServices.table.standardFee"),
         render: (svc) => (
           <span className="font-bold text-ink text-xs font-mono">
-            {Number(svc.price).toLocaleString()} {t("medicalServices.egp")}
+            {formatCurrency(svc.price, currency)}
           </span>
         ),
       },
@@ -690,7 +696,7 @@ export default function MedicalServicesPage() {
           ]
         : []),
     ],
-    [canManage, t]
+    [canManage, t, currency]
   );
 
   return (
@@ -1013,7 +1019,7 @@ export default function MedicalServicesPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[11px] font-semibold text-slate-dark block mb-1">
-                السعر (ج.م) *
+                السعر ({currencyInputLabel}) *
               </label>
               <Input
                 type="number"
@@ -1153,7 +1159,7 @@ export default function MedicalServicesPage() {
                         className="flex items-center justify-between text-[10px] text-slate-muted bg-surface px-2 py-0.5 rounded"
                       >
                         <span className="font-mono font-bold text-teal-dark">
-                          {ph.price} ج.م
+                          {formatCurrency(ph.price, currency)}
                         </span>
                         <span className="font-mono text-slate-light">
                           {new Date(ph.changedAt).toLocaleDateString("ar-EG")}
@@ -1275,7 +1281,7 @@ export default function MedicalServicesPage() {
                   <th className="py-2 px-3">الخدمة</th>
                   <th className="py-2 px-3">الكود</th>
                   <th className="py-2 px-3">الفئة</th>
-                  <th className="py-2 px-3 w-28">السعر (ج.م)</th>
+                  <th className="py-2 px-3 w-28">السعر ({currencyInputLabel})</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">

@@ -84,6 +84,14 @@ The API listens on:
 
 - http://localhost:3001
 
+Interactive API documentation is available at:
+
+- http://localhost:3001/api-docs
+- OpenAPI JSON: http://localhost:3001/api-docs.json
+
+The Swagger UI uses the same server origin as the docs page, so it works with
+the configured backend port and when hosted behind a reverse proxy.
+
 The server starts listening only after MongoDB connects. `GET /health` returns
 HTTP 503 while the database is disconnected or connecting, and HTTP 200 when
 the API is ready to serve database-backed requests.

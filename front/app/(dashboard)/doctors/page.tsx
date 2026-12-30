@@ -17,6 +17,8 @@ import type {
 import { selectUserRole } from "@/features/auth/authSelectors";
 import { useAppSelector } from "@/redux/hooks";
 import { hasPermission } from "@/lib/permissions";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import { extractApiError } from "@/services/api/baseQuery";
 import {
   PageHeader,
@@ -56,7 +58,11 @@ const emptyCreateForm = (): CreateDoctorForm => ({
 
 export default function DoctorsPage() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { currency, currencySymbol } = useClinicCurrency();
+  const currencyInputLabel = i18n.language.startsWith("ar")
+    ? currencySymbol
+    : currency;
   const role = useAppSelector(selectUserRole);
   const canManageDoctors = hasPermission(role, "doctors.manage");
 
@@ -177,7 +183,9 @@ export default function DoctorsPage() {
       key: "consultationFee",
       header: t("doctors.table.fee"),
       render: (d) => (
-        <span className="font-semibold text-ink">${d.consultationFee.toFixed(2)}</span>
+        <span className="font-semibold text-ink">
+          {formatCurrency(d.consultationFee, currency)}
+        </span>
       ),
     },
     {
@@ -381,7 +389,7 @@ export default function DoctorsPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label={t("doctors.create.consultationFee")}
+              label={`${t("doctors.create.consultationFee")} (${currencyInputLabel})`}
               type="number"
               min="0"
               step="0.01"

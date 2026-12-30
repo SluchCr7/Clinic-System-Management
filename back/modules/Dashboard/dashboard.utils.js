@@ -1,12 +1,12 @@
 const CAIRO_TIMEZONE = "Africa/Cairo";
 
-const getCairoDateParts = () => {
+const getCairoDateParts = (date = new Date()) => {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: CAIRO_TIMEZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date());
+  }).formatToParts(date);
 
   return {
     year: parts.find((part) => part.type === "year").value,
@@ -15,22 +15,84 @@ const getCairoDateParts = () => {
   };
 };
 
-const getCairoDate = () => {
-  const { year, month, day } = getCairoDateParts();
-
+const formatDateParts = (date) => {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
 
-const parseCairoDate = (dateString, endOfDay = false) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
-    throw new Error("Date must be in YYYY-MM-DD format");
+const isValidDateString = (dateString) => {
+  if (typeof dateString !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return false;
   }
 
-  return new Date(
-    `${dateString}T${
-      endOfDay ? "23:59:59.999" : "00:00:00.000"
-    }+03:00`
+  const date = new Date(`${dateString}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && formatDateParts(date) === dateString;
+};
+
+const addCalendarDays = (dateString, days) => {
+  const date = new Date(`${dateString}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return formatDateParts(date);
+};
+
+const parseCairoDate = (dateString, endOfDay = false) => {
+  if (!isValidDateString(dateString)) {
+    throw new Error("Date must be a valid YYYY-MM-DD date");
+  }
+
+  const [year, month, day] = dateString.split("-").map(Number);
+  const hour = endOfDay ? 23 : 0;
+  const minute = endOfDay ? 59 : 0;
+  const second = endOfDay ? 59 : 0;
+  const millisecond = endOfDay ? 999 : 0;
+  const desiredLocalTime = Date.UTC(
+    year,
+    month - 1,
+    day,
+    hour,
+    minute,
+    second,
+    millisecond
   );
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: CAIRO_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+
+  let timestamp = desiredLocalTime;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const parts = formatter.formatToParts(new Date(timestamp));
+    const values = Object.fromEntries(
+      parts.map((part) => [part.type, part.value])
+    );
+    const representedLocalTime = Date.UTC(
+      Number(values.year),
+      Number(values.month) - 1,
+      Number(values.day),
+      Number(values.hour),
+      Number(values.minute),
+      Number(values.second),
+      millisecond
+    );
+    const adjustment = desiredLocalTime - representedLocalTime;
+    timestamp += adjustment;
+    if (adjustment === 0) break;
+  }
+
+  return new Date(timestamp);
+};
+
+const getCairoDate = () => {
+  const { year, month, day } = getCairoDateParts();
+  return `${year}-${month}-${day}`;
 };
 
 const getReportDateRange = ({
@@ -38,111 +100,55 @@ const getReportDateRange = ({
   startDate,
   endDate,
 } = {}) => {
-  const now = new Date();
+  let startDateString;
+  let endDateString;
 
-  let start;
-  let end;
+  if (period === "custom") {
+    if (!isValidDateString(startDate) || !isValidDateString(endDate)) {
+      throw new Error("startDate and endDate must be valid YYYY-MM-DD dates");
+    }
+    if (startDate > endDate) {
+      throw new Error("startDate must be before or equal to endDate");
+    }
+    startDateString = startDate;
+    endDateString = endDate;
+  } else {
+    const today = getCairoDate();
 
-  // TODAY
-  if (period === "today") {
-    const cairoDate = getCairoDate();
-
-    start = parseCairoDate(cairoDate);
-    end = parseCairoDate(cairoDate, true);
-  }
-
-  // WEEK
-  else if (period === "week") {
-    const cairoDate = getCairoDate();
-
-    const currentDay = parseCairoDate(cairoDate);
-
-    const day = currentDay.getDay();
-
-    // Monday = 0
-    const diff = day === 0 ? 6 : day - 1;
-
-    start = new Date(currentDay);
-
-    start.setDate(start.getDate() - diff);
-
-    end = new Date(start);
-
-    end.setDate(end.getDate() + 7);
-    end.setMilliseconds(-1);
-  }
-
-  // YEAR
-  else if (period === "year") {
-    const { year } = getCairoDateParts();
-
-    start = parseCairoDate(`${year}-01-01`);
-
-    end = parseCairoDate(
-      `${Number(year) + 1}-01-01`
-    );
-
-    end.setMilliseconds(-1);
-  }
-
-  // CUSTOM
-  else if (period === "custom") {
-    if (!startDate || !endDate) {
+    if (period === "today") {
+      startDateString = today;
+      endDateString = today;
+    } else if (period === "week") {
+      const weekday = new Date(`${today}T00:00:00.000Z`).getUTCDay();
+      const daysSinceMonday = (weekday + 6) % 7;
+      startDateString = addCalendarDays(today, -daysSinceMonday);
+      endDateString = addCalendarDays(startDateString, 6);
+    } else if (period === "month") {
+      const { year, month } = getCairoDateParts();
+      startDateString = `${year}-${month}-01`;
+      const nextMonth =
+        Number(month) === 12
+          ? `${Number(year) + 1}-01-01`
+          : `${year}-${String(Number(month) + 1).padStart(2, "0")}-01`;
+      endDateString = addCalendarDays(nextMonth, -1);
+    } else if (period === "year") {
+      const { year } = getCairoDateParts();
+      startDateString = `${year}-01-01`;
+      endDateString = `${year}-12-31`;
+    } else {
       throw new Error(
-        "startDate and endDate are required for custom period"
+        "Invalid period. Allowed values: today, week, month, year, custom"
       );
     }
-
-    start = parseCairoDate(startDate);
-    end = parseCairoDate(endDate, true);
-
-    if (
-      Number.isNaN(start.getTime()) ||
-      Number.isNaN(end.getTime())
-    ) {
-      throw new Error("Invalid date range");
-    }
-
-    if (start > end) {
-      throw new Error(
-        "startDate must be before or equal to endDate"
-      );
-    }
-  }
-
-  // MONTH
-  else if (period === "month") {
-    const { year, month } = getCairoDateParts();
-
-    start = parseCairoDate(
-      `${year}-${month}-01`
-    );
-
-    const nextMonth =
-      Number(month) === 12
-        ? `${Number(year) + 1}-01`
-        : `${year}-${String(
-            Number(month) + 1
-          ).padStart(2, "0")}`;
-
-    end = parseCairoDate(nextMonth + "-01");
-
-    end.setMilliseconds(-1);
-  }
-
-  // INVALID PERIOD
-  else {
-    throw new Error(
-      "Invalid period. Allowed values: today, week, month, year, custom"
-    );
   }
 
   return {
-    start,
-    end,
+    start: parseCairoDate(startDateString),
+    end: parseCairoDate(endDateString, true),
   };
 };
 
 module.exports = {
   getReportDateRange,
+  parseCairoDate,
 };

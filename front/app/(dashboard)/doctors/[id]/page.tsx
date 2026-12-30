@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { useGetDoctorByIdQuery } from "@/services/api/doctorApi";
 import { useGetSchedulesQuery } from "@/services/api/scheduleApi";
 import { useGetAppointmentsQuery } from "@/services/api/appointmentApi";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import {
   PageHeader,
   Card,
@@ -30,6 +32,7 @@ import {
 
 export default function DoctorProfilePage() {
   const { t } = useTranslation();
+  const { currency } = useClinicCurrency();
   const params = useParams();
   const doctorId = params.id as string;
 
@@ -116,7 +119,9 @@ export default function DoctorProfilePage() {
             <div className="flex items-center gap-2">
               <LuDollarSign className="w-4 h-4 text-teal-primary shrink-0" />
               <span className="text-slate-muted">{t("doctorProfile.consultationFee")}</span>
-              <span className="font-bold text-ink">${doctor.consultationFee.toFixed(2)}</span>
+              <span className="font-bold text-ink">
+                {formatCurrency(doctor.consultationFee, currency)}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <LuAward className="w-4 h-4 text-teal-primary shrink-0" />

@@ -30,7 +30,7 @@ async function ensureOwnClinicForDoctor(doctor) {
       name: `عيادة د. ${doctorName}`,
       license_number: null,
       slot_duration_minutes: 15,
-      currency: "USD",
+      currency: "EGP",
       tax_note: null,
       working_hours: defaultWorkingHours,
       owner_doctor_id: doctor._id,

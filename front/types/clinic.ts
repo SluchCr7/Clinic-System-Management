@@ -11,6 +11,7 @@ export interface OwnerClinicView {
   license_number: string | null;
   slot_duration_minutes: number;
   currency: string;
+  currencySymbol: string;
   tax_note: string | null;
   working_hours: Record<string, ClinicWorkingHoursDay>;
   owner_doctor_id: string;
@@ -19,6 +20,8 @@ export interface OwnerClinicView {
 export interface StaffClinicView {
   id: string;
   name: string;
+  currency: string;
+  currencySymbol: string;
   doctor: {
     id: string;
     name: string;

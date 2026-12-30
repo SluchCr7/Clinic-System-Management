@@ -61,7 +61,8 @@ describe("Doctors API", () => {
     expect(savedClinic.owner_doctor_id.toString()).toBe(savedDoctor._id.toString());
     expect(savedClinic.name).toBe("عيادة د. Mona Hassan");
     expect(savedClinic.slot_duration_minutes).toBe(15);
-    expect(savedClinic.currency).toBe("USD");
+    expect(savedClinic.currency).toBe("EGP");
+    expect(savedClinic.currencySymbol).toBe("ج.م");
     expect(savedClinic.license_number).toBeNull();
     expect(savedDoctor.createdBy.toString()).toBe(
       admin.user._id.toString()

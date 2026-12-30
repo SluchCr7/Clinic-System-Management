@@ -8,6 +8,8 @@ import {
 } from "@/services/api/paymentApi";
 import type { Payment, PaymentQueryParams, PaymentMethodCode } from "@/types/payment";
 import { DailyClosingModal } from "@/components/payments/DailyClosingModal";
+import { useClinicCurrency } from "@/components/providers/ClinicCurrencyProvider";
+import { formatCurrency } from "@/utils/formatCurrency";
 import {
   PageHeader,
   DataTable,
@@ -31,6 +33,7 @@ import {
 
 export default function PaymentsPage() {
   const { t, i18n } = useTranslation();
+  const { currency } = useClinicCurrency();
   const [queryParams, setQueryParams] = useState<PaymentQueryParams>({
     page: 1,
     limit: 10,
@@ -160,7 +163,7 @@ export default function PaymentsPage() {
       header: t("payments.amountPaid"),
       render: (p) => (
         <span className="font-bold text-ink text-xs">
-          ${p.amount?.toFixed(2)}
+          {formatCurrency(p.amount, currency)}
         </span>
       ),
     },
@@ -315,7 +318,7 @@ export default function PaymentsPage() {
             <div className="flex items-center justify-between p-3.5 bg-mint/50 border border-teal-primary/20 rounded-lg">
               <span className="font-bold text-ink uppercase tracking-wider text-xs">{t("payments.amountCollected")}</span>
               <span className="font-bold text-xl text-teal-dark">
-                ${receiptPayment.amount?.toFixed(2)}
+                {formatCurrency(receiptPayment.amount, currency)}
               </span>
             </div>
 
